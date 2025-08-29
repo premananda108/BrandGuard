@@ -44,9 +44,9 @@ graph TD
     end
 
     subgraph "Outputs & Interfaces"
-        H{AI Reports}
+        H{Reports}
         I[Web Dashboard]
-        J[Slack Bot & Alerts]
+        J[AI Slack Bot]
     end
 
     A & B & C --> D
@@ -119,21 +119,23 @@ The bot uses Google Gemini to parse your intent and parameters, queries the data
 
 ### Installation
 
-1. **Set up Environment:**
+1. **Set up:**
    
    - Clone the repository.
-   - Create a `.env` file for your n8n instance to store secrets like API keys (`N8N_ENCRYPTION_KEY`, Google/BrightData/Slack tokens). See the n8n documentation for more details.
 
 2. **Launch Services:**
    
    - Run `docker-compose up -d`. This will start three containers: `n8n`, `mongodb`, and `mongo-express`.
    - Access n8n at `http://localhost:5678`.
-   - Access Mongo Express (a database GUI) at `http://localhost:8081`.
+   - Access Mongo Express (a database GUI) at `http://localhost:8081 (user="admin", password="supersecret")`and create databese "brandguard"
 
 3. **Configure n8n:**
    
+   * **Install BrightData node**: Find and Install BrightData node.
+   
+   * **Set up Credentials**: In the n8n settings (Settings -> Credentials), add your API keys for Google AI, BrightData and Slack.
+   * **Set up Credentials MongoDB**: In the n8n settings (Settings -> Credentials), select MongoDb (Connection String = "mongodb://mongodb:27017", Database = "brandguard").
    - **Import Workflows**: Import all `.json` files from the `/workflows` directory into n8n.
-   - **Set up Credentials**: In the n8n settings (Settings -> Credentials), add your API keys for Google AI, BrightData, and Slack.
    - **Activate Workflows**: Activate all the imported workflows. The system is now live.
 
 ---

@@ -3,17 +3,17 @@
   "nodes": [
     {
       "parameters": {
-        "path": "dashboard",
+        "path": "Dashboard",
         "responseMode": "responseNode",
         "options": {}
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        0,
-        0
+        192,
+        288
       ],
-      "id": "f7cff911-2d1c-42d2-9987-99430be199c6",
+      "id": "e2d1809a-2b2f-4209-871e-63b87e3c1ab1",
       "name": "Webhook",
       "webhookId": "40ad84b1-668a-48fb-9030-c9b082795491"
     },
@@ -26,14 +26,14 @@
       "type": "n8n-nodes-base.mongoDb",
       "typeVersion": 1.2,
       "position": [
-        208,
-        0
+        400,
+        288
       ],
-      "id": "c455dda2-7413-41b5-a9d3-daa900f6541b",
+      "id": "c5dd1786-4b27-4644-b421-b00ed96c171e",
       "name": "Aggregate documents",
       "credentials": {
         "mongoDb": {
-          "id": "8pRkdHax1j5MHv15",
+          "id": "0wNZWQHsTHEYPmEn",
           "name": "MongoDB account"
         }
       }
@@ -45,10 +45,10 @@
       "type": "n8n-nodes-base.html",
       "typeVersion": 1.2,
       "position": [
-        416,
-        0
+        608,
+        288
       ],
-      "id": "9535f083-d81e-4502-9b8b-8d437c176f4c",
+      "id": "f8c5a086-f71f-4137-9cc5-1316f3a30143",
       "name": "HTML"
     },
     {
@@ -60,10 +60,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
       "position": [
-        656,
-        0
+        848,
+        288
       ],
-      "id": "15ea4da5-f6f4-4320-b8f3-02ffb33fb347",
+      "id": "3de5bc4c-bc59-42e4-b083-3d3faaa9fa54",
       "name": "Respond to Webhook"
     }
   ],
@@ -107,11 +107,10 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "0ff96cb8-e33d-4c67-9f61-fa4738c17d0f",
+  "versionId": "f1fbb2f2-bc76-4cd5-8034-2e691c9a489e",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+    "instanceId": "49396a53838d99fde733299acc51972cf9332e45846e5eed5f3babe163704699"
   },
-  "id": "WBwVIm4e9ZhSxBnA",
+  "id": "WWJFkjDq12CVjCQy",
   "tags": []
 }

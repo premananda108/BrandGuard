@@ -22,14 +22,14 @@
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1,
       "position": [
-        832,
-        640
+        -224,
+        272
       ],
-      "id": "a91d99ac-99da-4ec7-be12-ae9a04f5e754",
+      "id": "9a9f6b70-2d20-4291-9138-2df282c519aa",
       "name": "Message a model",
       "credentials": {
         "googlePalmApi": {
-          "id": "Fy3hEpmRJUJBoMp0",
+          "id": "gyv3tYXopY5eCDx8",
           "name": "Google Gemini(PaLM) Api account"
         }
       }
@@ -41,10 +41,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1504,
-        640
+        448,
+        272
       ],
-      "id": "ab82a025-40af-432b-8045-60668b81e21b",
+      "id": "36c3b08a-639a-40ce-a3b8-f1dff994c0bc",
       "name": "Sanitize Data"
     },
     {
@@ -54,10 +54,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1152,
-        640
+        96,
+        272
       ],
-      "id": "c14a0526-cee6-4736-9401-ee2889b59ad4",
+      "id": "18dc3085-5157-4832-ad11-26335322d037",
       "name": "Parse AI Analysis"
     },
     {
@@ -133,7 +133,7 @@
             {
               "id": "action-required",
               "name": "action_required",
-              "value": "={{ $json.analysis.action_required }}",
+              "value": "={{ !!$json.analysis.action_required }}",
               "type": "boolean"
             },
             {
@@ -185,10 +185,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1328,
-        640
+        272,
+        272
       ],
-      "id": "4feb17a8-19aa-4bbe-96b5-17c474d344f1",
+      "id": "58051c13-4cd6-459d-9c4c-a7aa71538db3",
       "name": "Final Data Normalizer"
     },
     {
@@ -202,14 +202,14 @@
       "type": "n8n-nodes-base.mongoDb",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        640
+        624,
+        272
       ],
-      "id": "72b7380e-c59d-40c3-8c90-b12c861a8de0",
+      "id": "6d90bc26-fb55-4dcb-90c5-01c57839bcb1",
       "name": "Append or update",
       "credentials": {
         "mongoDb": {
-          "id": "6zHLa5wD94Pth9qD",
+          "id": "0wNZWQHsTHEYPmEn",
           "name": "MongoDB account"
         }
       }
@@ -221,10 +221,10 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        1056,
-        368
+        0,
+        0
       ],
-      "id": "978694a4-d745-4dda-b9c4-b4659456ea48",
+      "id": "c20721e6-f71c-4e81-a26b-1fa496cca2eb",
       "name": "Loop Over Items"
     },
     {
@@ -234,10 +234,10 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        816,
-        384
+        -240,
+        16
       ],
-      "id": "710df704-4fa1-45a4-851b-24091872c43d",
+      "id": "23b45000-1239-4469-b5e3-18867b13a9ca",
       "name": "Step 2"
     },
     {
@@ -249,15 +249,15 @@
       "type": "n8n-nodes-base.mongoDb",
       "typeVersion": 1.2,
       "position": [
-        1536,
-        384
+        480,
+        16
       ],
-      "id": "61b0ee22-6839-464b-b8c1-531a485ad383",
+      "id": "663459f1-24a5-434a-aa7a-35b5166526bf",
       "name": "Find documents",
       "alwaysOutputData": true,
       "credentials": {
         "mongoDb": {
-          "id": "6zHLa5wD94Pth9qD",
+          "id": "0wNZWQHsTHEYPmEn",
           "name": "MongoDB account"
         }
       }
@@ -280,10 +280,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1376,
-        384
+        320,
+        16
       ],
-      "id": "5a336a78-ed13-4093-865d-3d9c4a154d26",
+      "id": "7235346f-f594-44c7-8750-52b9453304b3",
       "name": "Set id"
     },
     {
@@ -313,10 +313,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1696,
-        384
+        640,
+        16
       ],
-      "id": "11f530bf-f3be-44eb-8f91-c77e65b3c2b9",
+      "id": "ae9ab8ab-7ea9-499a-9e0f-b26716037135",
       "name": "If"
     }
   ],
@@ -445,11 +445,11 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "1ee7e3d3-4caa-4645-8750-14aeb0e1bf34",
+  "versionId": "820df18a-e118-4195-87e4-a233a0023392",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+    "instanceId": "49396a53838d99fde733299acc51972cf9332e45846e5eed5f3babe163704699"
   },
-  "id": "e5zL1Ry41WDnEpFi",
+  "id": "hmmDqx3a1R2X97iS",
   "tags": []
 }

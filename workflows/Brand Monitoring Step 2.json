@@ -15,10 +15,10 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        0,
-        0
+        288,
+        48
       ],
-      "id": "b663a605-a41b-4c3b-a5e3-d2c3b859f7d0",
+      "id": "17623e76-6fc2-4a04-902b-14879350646e",
       "name": "Schedule Trigger"
     },
     {
@@ -31,16 +31,16 @@
       "type": "@brightdata/n8n-nodes-brightdata.brightData",
       "typeVersion": 1,
       "position": [
-        992,
-        32
+        1232,
+        64
       ],
-      "id": "c39a0020-7abf-4e23-85f3-7be559f2a601",
+      "id": "d68fc1e5-24a5-40fe-8edd-41faf35ac6c3",
       "name": "Retrieve data by snapshot id",
       "retryOnFail": false,
       "credentials": {
         "brightdataApi": {
-          "id": "31P8XuzecnMsnvMs",
-          "name": "BrightData account 2"
+          "id": "bMHyjzgLAJykK4TK",
+          "name": "BrightData account"
         }
       }
     },
@@ -72,10 +72,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        80,
-        144
+        368,
+        192
       ],
-      "id": "41ebc08d-d633-4166-914a-f91b0cadd46a",
+      "id": "91f30cf9-7a83-4995-a0bf-d818d59ca23f",
       "name": "If"
     },
     {
@@ -137,10 +137,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        272,
-        352
+        560,
+        368
       ],
-      "id": "d3a8e796-be9b-4372-b145-229443c934d6",
+      "id": "c6614a9a-a599-497c-aecb-0cbafb0ba899",
       "name": "Twitter Adapter"
     },
     {
@@ -167,7 +167,9 @@
                   }
                 ],
                 "combinator": "and"
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "Twitter Posts"
             },
             {
               "conditions": {
@@ -189,7 +191,34 @@
                   }
                 ],
                 "combinator": "and"
-              }
+              },
+              "renameOutput": true,
+              "outputKey": "Reddit Posts"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4d700ef6-280f-49cc-a20e-564ff7d29d11",
+                    "leftValue": "={{ $('updateData').item.json.source }}",
+                    "rightValue": "LinkedIn Posts",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "LinkedIn Posts"
             }
           ]
         },
@@ -198,10 +227,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        80,
-        464
+        368,
+        512
       ],
-      "id": "796b9663-b7b2-4b5c-9d8b-16be8da3edcd",
+      "id": "c7045295-bbc0-45a5-942b-fe534416544a",
       "name": "Switch Adapter"
     },
     {
@@ -213,14 +242,14 @@
       "type": "n8n-nodes-base.mongoDb",
       "typeVersion": 1.2,
       "position": [
-        176,
-        0
+        464,
+        48
       ],
-      "id": "520afa29-76f3-4783-9020-c761847e615e",
+      "id": "3cf117d5-bcf7-40ac-a18e-bf27826ab43c",
       "name": "Find documents",
       "credentials": {
         "mongoDb": {
-          "id": "8pRkdHax1j5MHv15",
+          "id": "6zHLa5wD94Pth9qD",
           "name": "MongoDB account"
         }
       }
@@ -235,10 +264,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        784,
-        16
+        1024,
+        128
       ],
-      "id": "8ba7dbd7-cb40-428c-9ade-575bcc856497",
+      "id": "5eff0a76-6dd8-4a94-b94b-78573e3dd24e",
       "name": "updateData"
     },
     {
@@ -300,10 +329,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        272,
-        512
+        560,
+        528
       ],
-      "id": "ddc8539d-23f8-4647-90bb-71300094fcf3",
+      "id": "ce21aa81-3239-4ce3-b2dd-f0c26ecf7b26",
       "name": "Reddit Adapter"
     },
     {
@@ -313,10 +342,10 @@
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        576,
-        0
+        864,
+        48
       ],
-      "id": "aa0ef2d3-7a85-4d4f-8f5b-2b479b0e5a01",
+      "id": "ea77fd40-452b-43b0-af2e-fd55c4b9f0b3",
       "name": "Loop Over Jobs"
     },
     {
@@ -326,17 +355,17 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        560,
-        416
+        848,
+        464
       ],
-      "id": "361db225-7b85-4fb2-9d3a-c2b0dc22cda8",
+      "id": "2252d952-50ac-4f32-ba45-f2ef100beb2f",
       "name": "Code"
     },
     {
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "0OOnILjGiNiwq5t0",
+          "value": "e5zL1Ry41WDnEpFi",
           "mode": "list",
           "cachedResultName": "Brand Monitoring Step 3"
         },
@@ -353,12 +382,11 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        736,
-        416
+        1040,
+        464
       ],
-      "id": "a0de18f5-ff9d-4428-be5b-ade9abcd72be",
-      "name": "Execute Workflow",
-      "alwaysOutputData": true
+      "id": "8d6330d8-6665-4a7a-94ff-462107bdb7ef",
+      "name": "Execute Workflow"
     },
     {
       "parameters": {
@@ -371,14 +399,14 @@
       "type": "n8n-nodes-base.mongoDb",
       "typeVersion": 1.2,
       "position": [
-        1136,
-        416
+        1424,
+        464
       ],
-      "id": "f7878e9e-76ff-4272-b66a-988ac9a9204e",
+      "id": "36c1f427-25fc-496b-96ee-e40be2ac4953",
       "name": "Update status completed",
       "credentials": {
         "mongoDb": {
-          "id": "8pRkdHax1j5MHv15",
+          "id": "6zHLa5wD94Pth9qD",
           "name": "MongoDB account"
         }
       }
@@ -390,10 +418,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        944,
-        416
+        1232,
+        464
       ],
-      "id": "8e98b75a-4234-41e4-94c9-08f5284eab4c",
+      "id": "eb6584a1-259f-4224-810d-2d1084adc4df",
       "name": "Set status completed"
     },
     {
@@ -401,10 +429,10 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        1392,
-        144
+        1680,
+        192
       ],
-      "id": "87a25c1f-194e-4b24-96b3-2fb3571becb7",
+      "id": "267529ca-823a-4a84-ac64-8be7809c30ed",
       "name": "Wait",
       "webhookId": "b51a8db8-fd22-4a64-a44c-23f79b48c037"
     },
@@ -444,10 +472,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1152,
-        96
+        1440,
+        144
       ],
-      "id": "0cfb718b-a60a-4427-b3b4-090f2c2b0983",
+      "id": "18599475-02fb-4f1d-b9f6-2b1800ed9e39",
       "name": "Check Snapshot"
     },
     {
@@ -461,15 +489,15 @@
       "type": "n8n-nodes-base.mongoDb",
       "typeVersion": 1.2,
       "position": [
-        416,
-        112
+        704,
+        160
       ],
-      "id": "fbb837a0-30c1-4b90-aa6f-28202cd07778",
+      "id": "a9649576-bf81-4cf7-9ee4-af415d90269f",
       "name": "Update status",
       "alwaysOutputData": false,
       "credentials": {
         "mongoDb": {
-          "id": "8pRkdHax1j5MHv15",
+          "id": "6zHLa5wD94Pth9qD",
           "name": "MongoDB account"
         }
       }
@@ -477,16 +505,81 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "$input.item.json._id = $('Loop Over Jobs').item.json._id;\n$input.item.json.status = \"failed\"\n\nreturn $input.item;"
+        "jsCode": "// 1. Создаем новый пустой объект для наших данных\nconst newJson = {};\n\n// 2. Копируем в него все данные из входящего элемента\n// Это гарантирует, что мы не потеряем никакую информацию\nObject.assign(newJson, $input.item.json);\n\n// 3. Добавляем или перезаписываем нужные поля\nnewJson._id = $('Loop Over Jobs').item.json._id;\nnewJson.status = \"failed\";\n\n// 4. Возвращаем только объект с данными.\n// n8n сам обернет его в { json: newJson }\nreturn newJson;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        256,
-        144
+        544,
+        192
       ],
-      "id": "9014f2c1-313b-4acc-a00e-f007a65a6660",
+      "id": "726b742a-a3b6-493e-a349-98fdbe5879e2",
       "name": "Set Status Failed"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6bc8a87-f93b-400a-8a61-804af23700ab",
+              "name": "brand_name",
+              "value": "={{ $('updateData').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "name": "source",
+              "value": "LinkedIn",
+              "type": "string"
+            },
+            {
+              "id": "content",
+              "name": "content",
+              "value": "={{ $json.post_text }}",
+              "type": "string"
+            },
+            {
+              "id": "author",
+              "name": "author",
+              "value": "={{ $json.user_id }}",
+              "type": "string"
+            },
+            {
+              "id": "url",
+              "name": "url",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "engagement_score",
+              "name": "engagement_score",
+              "value": "={{ $json.num_likes }}",
+              "type": "number"
+            },
+            {
+              "id": "creation_date",
+              "name": "creation_date",
+              "value": "={{ $json.date_posted }}",
+              "type": "string"
+            },
+            {
+              "id": "platform_specific",
+              "name": "platform_specific",
+              "value": "={{ { title: $json.title, num_comments: $json.num_comments, post_karma: $json.post_karma } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        688
+      ],
+      "id": "057add27-f98a-4e5c-9e6e-0bb71a1763d1",
+      "name": "LinkedIn Adapter"
     }
   ],
   "pinData": {},
@@ -554,6 +647,13 @@
         [
           {
             "node": "Reddit Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LinkedIn Adapter",
             "type": "main",
             "index": 0
           }
@@ -699,17 +799,27 @@
           }
         ]
       ]
+    },
+    "LinkedIn Adapter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "9e9a6a84-166b-4a2d-a149-4c7aee319ab2",
+  "versionId": "b8f85f31-208f-46c4-ab5c-bbb1b5d63dd1",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
   },
-  "id": "Ni3dZnoPLGal8wZU",
+  "id": "FpZiApUkboIugmZA",
   "tags": []
 }

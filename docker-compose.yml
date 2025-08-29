@@ -7,14 +7,16 @@ services:
     ports:
       - "5678:5678"
     environment:
-      - N8N_ENCRYPTION_KEY=MyN8N_ENCRYPTION_KEY_
-      - GENERIC_TIMEZONE=Europe/London
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - GENERIC_TIMEZONE=Europe/Moscow
+      # Указываем n8n, что вебхуки должны использовать хост Docker, а не localhost
       - WEBHOOK_URL=http://localhost:5678/
+      # Разрешаем внешние модули, теперь для MongoDB
       - NODE_FUNCTION_ALLOW_EXTERNAL_MODULES=mongodb
     volumes:
       - n8n_data:/home/node/.n8n
     depends_on:
-      - mongodb
+      - mongodb # Зависит от mongodb
     restart: unless-stopped
 
   mongodb:

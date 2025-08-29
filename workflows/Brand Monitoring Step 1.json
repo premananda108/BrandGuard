@@ -172,19 +172,19 @@
             {
               "id": "06355af6-6204-489e-99e0-900d1b878b8e",
               "name": "brand_name",
-              "value": "Anthropic",
+              "value": "OpenAI",
               "type": "string"
             },
             {
               "id": "911ebf62-3c22-48e3-97d6-325fb34c9ca0",
               "name": "min_likes",
-              "value": 400,
+              "value": 5,
               "type": "number"
             },
             {
               "id": "50233f8f-6118-4367-80b6-21d4857981a3",
               "name": "search_period_days",
-              "value": 31,
+              "value": 1,
               "type": "number"
             }
           ]
@@ -293,17 +293,17 @@
       "main": [
         [
           {
-            "node": "LinkedIn Posts",
-            "type": "main",
-            "index": 0
-          },
-          {
             "node": "Reddit Posts",
             "type": "main",
             "index": 0
           },
           {
             "node": "Twitter Posts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LinkedIn Posts",
             "type": "main",
             "index": 0
           }
@@ -326,7 +326,7 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "53259078-cfad-4155-89fc-5416f2263a2f",
+  "versionId": "6cae97d6-c1f0-490d-81ae-15a5567dc309",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
