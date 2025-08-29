@@ -1,0 +1,336 @@
+{
+  "name": "Brand Monitoring Step 1",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "marketplaceDataset",
+        "operation": "filterDataset",
+        "dataset_id": {
+          "__rl": true,
+          "value": "gd_lwxkxvnf1cynvib9co",
+          "mode": "list",
+          "cachedResultName": "X (formerly Twitter) - Posts"
+        },
+        "records_limit": 300,
+        "filter_type": "filters_group",
+        "filters_group": "={\n  \"operator\": \"and\",\n  \"filters\": [\n    {\n      \"name\": \"date_posted\",\n      \"operator\": \">\",\n      \"value\": \"{{ $now.minus({days: $('Variables').item.json.search_period_days }).toISO() }}\"\n    },\n    {\n      \"name\": \"likes\",\n      \"operator\": \">=\",\n      \"value\": \"{{ $('Variables').item.json.min_likes }}\"\n    },\n    {\n      \"name\": \"description\",\n      \"operator\": \"includes\",\n      \"value\": \"{{ $('Variables').item.json.brand_name }}\"\n    }\n  ]\n} ",
+        "requestOptions": {}
+      },
+      "type": "@brightdata/n8n-nodes-brightdata.brightData",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -64
+      ],
+      "id": "469b332e-9980-4541-8a43-2931ba56d46a",
+      "name": "Twitter Posts",
+      "retryOnFail": true,
+      "credentials": {
+        "brightdataApi": {
+          "id": "bMHyjzgLAJykK4TK",
+          "name": "BrightData account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        128
+      ],
+      "id": "c4d60130-eb16-4997-8c9a-1d0521895804",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24286488-58fb-4e07-ba96-6da4c3ebb8a5",
+              "name": "snapshot_id",
+              "value": "={{ $('Code').item.json.cur_snapshot_id }}",
+              "type": "string"
+            },
+            {
+              "id": "9e74f285-f7b5-4e57-b360-0a323bc28169",
+              "name": "source",
+              "value": "={{ $('Code').item.json.source_posts }}",
+              "type": "string"
+            },
+            {
+              "id": "1ca3e9dc-ecc0-4b57-b4d1-9966d63e8cf0",
+              "name": "brand_name",
+              "value": "={{ $('Variables').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "20bc5ccb-0a8c-489c-8688-9a07934f5449",
+              "name": "status",
+              "value": "pending",
+              "type": "string"
+            },
+            {
+              "id": "d6bca513-3d72-4c98-a027-746bcf26fe28",
+              "name": "created_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        128
+      ],
+      "id": "7542f823-1177-4717-ba6d-d95f7e2f4225",
+      "name": "Prepare Job"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Add a new field called 'myNewField' to the JSON of the item\n$input.item.json.cur_snapshot_id = $json.snapshot_id;\n$input.item.json.source_posts = $prevNode.name\n\nreturn $input.item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        128
+      ],
+      "id": "7cbe1c89-ecf7-4c3e-ad1d-8b84207a13d4",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "collection": "jobs",
+        "fields": "snapshot_id,source,brand_name,status,created_at",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        128
+      ],
+      "id": "46dc93ca-7f8f-4c03-b497-9835db1689d0",
+      "name": "Save Job to DB",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "marketplaceDataset",
+        "operation": "filterDataset",
+        "dataset_id": {
+          "__rl": true,
+          "value": "gd_lvz8ah06191smkebj4",
+          "mode": "list",
+          "cachedResultName": "Reddit- Posts"
+        },
+        "records_limit": 300,
+        "filter_type": "filters_group",
+        "filters_group": "={\n  \"operator\": \"and\",\n  \"filters\": [\n    {\n      \"name\": \"date_posted\",\n      \"operator\": \">\",\n      \"value\": \"{{ $now.minus({days: $('Variables').item.json.search_period_days }).toISO() }}\"\n    },\n    {\n      \"name\": \"num_upvotes\",\n      \"operator\": \">=\",\n      \"value\": \"{{ $('Variables').item.json.min_likes }}\"\n    },\n    {\n      \"name\": \"description\",\n      \"operator\": \"includes\",\n      \"value\": \"{{ $('Variables').item.json.brand_name }}\"\n    }\n  ]\n} ",
+        "requestOptions": {}
+      },
+      "type": "@brightdata/n8n-nodes-brightdata.brightData",
+      "typeVersion": 1,
+      "position": [
+        240,
+        128
+      ],
+      "id": "77fb65be-29a1-4513-835f-a547761d6767",
+      "name": "Reddit Posts",
+      "retryOnFail": true,
+      "credentials": {
+        "brightdataApi": {
+          "id": "bMHyjzgLAJykK4TK",
+          "name": "BrightData account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06355af6-6204-489e-99e0-900d1b878b8e",
+              "name": "brand_name",
+              "value": "Anthropic",
+              "type": "string"
+            },
+            {
+              "id": "911ebf62-3c22-48e3-97d6-325fb34c9ca0",
+              "name": "min_likes",
+              "value": 400,
+              "type": "number"
+            },
+            {
+              "id": "50233f8f-6118-4367-80b6-21d4857981a3",
+              "name": "search_period_days",
+              "value": 31,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        128
+      ],
+      "id": "37f70b37-c78a-4f5f-a3ec-def1a9c0dbfe",
+      "name": "Variables"
+    },
+    {
+      "parameters": {
+        "resource": "marketplaceDataset",
+        "operation": "filterDataset",
+        "dataset_id": {
+          "__rl": true,
+          "value": "gd_lyy3tktm25m4avu764",
+          "mode": "list",
+          "cachedResultName": "LinkedIn posts"
+        },
+        "records_limit": 500,
+        "filter_type": "filters_group",
+        "filters_group": "={\n  \"operator\": \"and\",\n  \"filters\": [\n    {\n      \"name\": \"date_posted\",\n      \"operator\": \">\",\n      \"value\": \"{{ $now.minus({days: $('Variables').item.json.search_period_days }).toISO() }}\"\n    },\n    {\n      \"name\": \"num_likes\",\n      \"operator\": \">=\",\n      \"value\": \"{{ $('Variables').item.json.min_likes }}\"\n    },\n    {\n      \"name\": \"post_text\",\n      \"operator\": \"includes\",\n      \"value\": \"{{ $('Variables').item.json.brand_name }}\"\n    }\n  ]\n} ",
+        "requestOptions": {}
+      },
+      "type": "@brightdata/n8n-nodes-brightdata.brightData",
+      "typeVersion": 1,
+      "position": [
+        240,
+        320
+      ],
+      "id": "9da6d972-4fb8-4413-b47e-217f5cd157e5",
+      "name": "LinkedIn Posts",
+      "retryOnFail": true,
+      "credentials": {
+        "brightdataApi": {
+          "id": "bMHyjzgLAJykK4TK",
+          "name": "BrightData account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Twitter Posts": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Prepare Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Job": {
+      "main": [
+        [
+          {
+            "node": "Save Job to DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reddit Posts": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Variables": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Posts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit Posts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Twitter Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Posts": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "53259078-cfad-4155-89fc-5416f2263a2f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+  },
+  "id": "oYDwYFBu9Q8E6H2N",
+  "tags": []
+}

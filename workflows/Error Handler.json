@@ -1,0 +1,68 @@
+{
+  "name": "Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "463ba0fc-3ef2-4183-8495-ac560373e451",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#brand-crisis-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $json.execution.mode }}\n{{ $json.execution.error.message }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        240,
+        0
+      ],
+      "id": "ddfbebd6-1639-433e-aef9-964bf631d00d",
+      "name": "Send a message",
+      "webhookId": "cc52879c-8955-4b69-862d-c57178c3569d",
+      "credentials": {
+        "slackApi": {
+          "id": "xUuVEY0N9yrkz8AG",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5918b911-2e64-45b0-b1ee-94640f7f4e3f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+  },
+  "id": "LYFfOmAfzdzYz3nG",
+  "tags": []
+}

@@ -1,0 +1,278 @@
+{
+  "name": "AI Weekly Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "2779c829-c9c3-4d6b-8fe9-1dd4c04f19b8",
+      "name": "Weekly Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "collection": "day_reports",
+        "options": {},
+        "query": "={{ JSON.stringify({ \"generation_timestamp\": { \"$gte\": Math.floor($now.minus({days: 7}).toSeconds()), \"$lt\": Math.floor($now.toSeconds()) } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        -352,
+        304
+      ],
+      "id": "cea03d5a-a8dd-4f18-b6c9-91667805f433",
+      "name": "Find Weekly Reports",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group daily reports by brand\nconst dailyReports = $input.all().map(item => item.json);\n\n// Group by brand_name\nconst brandGroups = {};\ndailyReports.forEach(report => {\n  const brandName = report.brand_name || 'Unknown';\n  if (!brandGroups[brandName]) {\n    brandGroups[brandName] = [];\n  }\n  brandGroups[brandName].push(report);\n});\n\n// Create separate items for each brand\nconst result = [];\nfor (const [brandName, brandReports] of Object.entries(brandGroups)) {\n  const totalMentions = brandReports.reduce((sum, report) => sum + parseInt(report.mentions_analyzed_count || 0), 0);\n  const daysWithData = brandReports.length;\n  \n  result.push({\n    brand_name: brandName,\n    weekly_reports_data: JSON.stringify(brandReports.map(report => ({\n      date: new Date(report.generation_timestamp * 1000).toISOString().split('T')[0],\n      brand_name: report.brand_name,\n      mentions_count: report.mentions_analyzed_count,\n      report_content: report.report_content,\n      days_ago_analyzed: report.days_ago_analyzed\n    }))),\n    total_mentions: totalMentions,\n    days_analyzed: daysWithData,\n    week_start: Math.floor($now.minus({days: 7}).toSeconds()),\n    week_end: Math.floor($now.toSeconds())\n  });\n}\n\nreturn result.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        304
+      ],
+      "id": "44ff6be8-eb9a-4661-83a6-645ef5694546",
+      "name": "Group by Brands"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        144,
+        272
+      ],
+      "id": "cdf9ffe2-92ad-4974-85f0-e2ed4b49d65a",
+      "name": "Split Brands"
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "=You are a senior AI brand reputation analyst at BrandGuard AI. Your task is to prepare a strategic weekly report for the brand \"{{ $json.brand_name }}\" based on the daily summaries from the past week.\n\nBrand Under Analysis: {{ $json.brand_name }}\nAnalysis Period: last 7 days\nContext: You have {{ $json.days_analyzed }} daily reports for the brand \"{{ $json.brand_name }}\", covering {{ $json.total_mentions }} mentions.\n\nAnalyze only the data for the brand \"{{ $json.brand_name }}\". Do not make assumptions about other brands.\n\nWeekly Report Structure (Markdown):\n\n📊 Executive Summary\n\nBrand: {{ $json.brand_name }}\n\nAnalysis Period: last 7 days\n\nTotal Number of Mentions: {{ $json.total_mentions }}\n\nDays with Data: {{ $json.days_analyzed }}\n\nAverage Mentions per Day: {{ Math.round($json.total_mentions / $json.days_analyzed) }}\n\n📈 Weekly Trends for {{ $json.brand_name }}\n\nAnalyze the daily dynamics for this brand:\n\nHighlight the days with peak mention activity for {{ $json.brand_name }} and explain the possible reasons\n\nIdentify the overall trend (growth/decline/stability) of mentions for this specific brand\n\nNote any anomalies or unusual patterns in the discussion of {{ $json.brand_name }}\n\n✅ Key Achievements of the Week for {{ $json.brand_name }}\n\nBased on the positive themes from the daily reports:\n\nHighlight the 3-4 strongest points of {{ $json.brand_name }} that users consistently praise\n\nSpecify which features/aspects of {{ $json.brand_name }}'s products received the most recognition\n\nNote any breakthroughs or particularly positive moments for {{ $json.brand_name }}\n\n⚠️ Critical Issues and Risks for {{ $json.brand_name }}\n\nAggregate the negative themes:\n\nIdentify the 2-3 most serious and recurring problems with {{ $json.brand_name }}\n\nAssess whether the problems of {{ $json.brand_name }} are escalating or being resolved\n\nHighlight any new risks for {{ $json.brand_name }} that have emerged this week\n\n🎯 Strategic Recommendations for {{ $json.brand_name }}\n\nProvide 3 specific recommendations:\n\nUrgent Actions (what {{ $json.brand_name }} needs to do in the coming days)\n\nTactical Improvements (what {{ $json.brand_name }} should improve in the medium term)\n\nStrategic Initiatives (long-term development directions for {{ $json.brand_name }})\n\n📋 Priorities for the Next Week for {{ $json.brand_name }}\n\nWhat to monitor especially closely in mentions of {{ $json.brand_name }}\n\nWhich metrics of {{ $json.brand_name }} to monitor\n\nWhat signals to pay attention to in the context of {{ $json.brand_name }}\n\nData from daily reports for the brand \"{{ $json.brand_name }}\":\n{{ $json.weekly_reports_data }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        560
+      ],
+      "id": "c016b45e-fcf9-41c7-ba09-ff666b07f1ae",
+      "name": "Analyze Weekly Trends",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Fy3hEpmRJUJBoMp0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "weekly-report-prep-001",
+              "name": "brand_name",
+              "value": "={{ $('Split Brands').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "weekly-report-content-001",
+              "name": "weekly_report_content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "weekly-generation-time-001",
+              "name": "generation_timestamp",
+              "value": "={{ Math.floor($now.toSeconds()) }}",
+              "type": "number"
+            },
+            {
+              "id": "weekly-period-start-001",
+              "name": "report_period_start",
+              "value": "={{ $('Split Brands').item.json.week_start }}",
+              "type": "number"
+            },
+            {
+              "id": "weekly-period-end-001",
+              "name": "report_period_end",
+              "value": "={{ $('Split Brands').item.json.week_end }}",
+              "type": "number"
+            },
+            {
+              "id": "weekly-total-mentions-001",
+              "name": "total_mentions_analyzed",
+              "value": "={{ $('Split Brands').item.json.total_mentions }}",
+              "type": "number"
+            },
+            {
+              "id": "weekly-days-analyzed-001",
+              "name": "days_with_data",
+              "value": "={{ $('Split Brands').item.json.days_analyzed }}",
+              "type": "number"
+            },
+            {
+              "id": "weekly-report-type-001",
+              "name": "report_type",
+              "value": "weekly",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        32,
+        560
+      ],
+      "id": "d1ec04a1-c32e-4166-ba05-52e84e9a7d78",
+      "name": "Prepare Weekly Report"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "collection": "weekly_reports",
+        "fields": "=brand_name,weekly_report_content,generation_timestamp,report_period_start,report_period_end,total_mentions_analyzed,days_with_data,report_type",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        320
+      ],
+      "id": "9dc6ed27-9296-454a-ba08-af41084028f2",
+      "name": "Save Weekly Report",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Trigger": {
+      "main": [
+        [
+          {
+            "node": "Find Weekly Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Weekly Reports": {
+      "main": [
+        [
+          {
+            "node": "Group by Brands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by Brands": {
+      "main": [
+        [
+          {
+            "node": "Split Brands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Brands": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Analyze Weekly Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Weekly Trends": {
+      "main": [
+        [
+          {
+            "node": "Prepare Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Save Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Split Brands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d88f5130-ffd0-464c-a79d-5fca880bfd32",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+  },
+  "id": "IwuGlkx1dMbPNZ2u",
+  "tags": []
+}

@@ -1,0 +1,327 @@
+{
+  "name": "AI Daily Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d20da9cc-53e6-42fa-b5f0-02091295decc",
+              "name": "DAYS_AGO",
+              "value": "31",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        256,
+        -16
+      ],
+      "id": "82ae74d8-e5b4-4ce6-b66f-5fa2767b67f4",
+      "name": "Variables"
+    },
+    {
+      "parameters": {
+        "jsCode": "const daysToAnalyze = $input.first().json.DAYS_AGO;\nconst days = [];\n\nfor (let i = 1; i <= daysToAnalyze; i++) {\n  const dayStart = Math.floor($now.minus({days: i + 1}).toSeconds());\n  const dayEnd = Math.floor($now.minus({days: i}).toSeconds());\n  \n  days.push({\n    day_number: i,\n    target_date_start: dayStart,\n    target_date_end: dayEnd,\n    date_label: new Date(dayStart * 1000).toLocaleDateString('en-US')\n  });\n}\n\nreturn days.map(day => ({ json: day }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        -16
+      ],
+      "id": "db642523-ea3b-4f14-93b8-31476df99bba",
+      "name": "Generate Days List"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        -16
+      ],
+      "id": "d9580850-c927-46e0-8489-64dda1e27364",
+      "name": "Split Days"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {},
+        "query": "={{ JSON.stringify({ \"creation_timestamp\": { \"$gte\": $json.target_date_start, \"$lt\": $json.target_date_end } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        -16
+      ],
+      "id": "a96153ec-1bb5-41f3-8999-05cdaafada75",
+      "name": "Find Documents",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "=You are BrandGuard AI, an AI brand reputation analyst. Your task is to conduct a deep analysis of a specific brand's mentions for a given day and prepare a meaningful executive summary for management in Markdown format.\n\nBrand Under Analysis: {{ $('Group by Brands').item.json.brand_name }}\nAnalysis Period: {{ $('Group by Brands').item.json.day_number }} {{ $('Group by Brands').item.json.day_number === 1 ? 'day' : 'days' }} ago\nDate of Analysis: {{ $('Group by Brands').item.json.date_label }}\n\nAnalyze only the data provided below for the brand \"{{ $('Group by Brands').item.json.brand_name }}\". Do not make assumptions about other periods or brands.\n\nReport Structure:\n\n📊 General Statistics\n\nBrand: {{ $('Group by Brands').item.json.brand_name }}\n\nNumber of Mentions: the exact number of mentions analyzed\n\nAverage Sentiment: a score from -1 to 1 with interpretation\n\nSource Distribution: percentage breakdown (e.g., \"Twitter: 55%, Reddit: 30%, News: 15%\")\n\nTemporal Activity Peaks: if there are noticeable spikes at specific times\n\n✅ Key Positive Themes\n\nHighlight 3-4 main themes that users praise specifically for this brand:\n\nWhat exactly do they like about this brand's products/services?\n\nWhich features or aspects are generating excitement?\n\nProvide 1-2 anonymized examples for illustration\n\n⚠️ Main Negative Themes and Risks\n\nIdentify the 2-3 most critical and frequently recurring issues specifically with this brand:\n\nWhat problems are users of this brand encountering?\n\nWhat is causing their dissatisfaction?\n\nIndicate if any issue has a high urgency level (urgency_level)\n\n🎯 Recommended Action\n\nBased solely on this day's data for the brand \"{{ $('Group by Brands').item.json.brand_name }}\", provide one single most important and specific recommendation.\nExample: \"It is recommended to urgently investigate complaints about 'battery life' for brand X on Reddit, as they have a high urgency level and could influence purchasing decisions\"\n\nData for analysis of brand \"{{ $('Group by Brands').item.json.brand_name }}\" (JSON array):\n{{ $('Group by Brands').item.json.all_mentions_as_json_string }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        608,
+        208
+      ],
+      "id": "83abdfd9-8a2c-4d62-b0ec-5d170af0a615",
+      "name": "Analyze Document",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Fy3hEpmRJUJBoMp0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9b481e58-ab27-42b2-a59a-ea1b9e7786a5",
+              "name": "brand_name",
+              "value": "={{ $('Group by Brands').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "fa0f3bce-03a0-4ccc-a8e0-f67a237977a4",
+              "name": "report_content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "c0e6fe49-965e-4e71-89db-2f996a13e291",
+              "name": "generation_timestamp",
+              "value": "={{ Math.floor($now.toSeconds()) }}",
+              "type": "number"
+            },
+            {
+              "id": "9fc053a3-b0a8-4dd6-8aff-3b344f5243cb",
+              "name": "mentions_analyzed_count",
+              "value": "={{ $('Group by Brands').item.json.mentions_count }}",
+              "type": "string"
+            },
+            {
+              "id": "ca153601-f054-488e-a16b-ed8fd872fa86",
+              "name": "report_period_start",
+              "value": "={{ $('Group by Brands').item.json.target_date_start }}",
+              "type": "number"
+            },
+            {
+              "id": "2893082c-ff64-4ebb-93b9-dbe1e744e67e",
+              "name": "report_period_end",
+              "value": "={{ $('Group by Brands').item.json.target_date_end }}",
+              "type": "number"
+            },
+            {
+              "id": "days-ago-field-001",
+              "name": "days_ago_analyzed",
+              "value": "={{ $('Group by Brands').item.json.day_number }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        816,
+        208
+      ],
+      "id": "8a34a89a-e6ea-4d11-8547-e1d667486007",
+      "name": "Prepare Report for DB"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group mentions by brand\nconst dayInfo = $('Split Days').item.json;\nconst mentions = $input.all().map(item => item.json);\n\n// Group by brand_name\nconst brandGroups = {};\nmentions.forEach(mention => {\n  const brandName = mention.brand_name || 'Unknown';\n  if (!brandGroups[brandName]) {\n    brandGroups[brandName] = [];\n  }\n  brandGroups[brandName].push(mention);\n});\n\n// Create separate items for each brand\nconst result = [];\nfor (const [brandName, brandMentions] of Object.entries(brandGroups)) {\n  result.push({\n    brand_name: brandName,\n    day_number: dayInfo.day_number,\n    date_label: dayInfo.date_label,\n    target_date_start: dayInfo.target_date_start,\n    target_date_end: dayInfo.target_date_end,\n    all_mentions_as_json_string: JSON.stringify(brandMentions),\n    mentions_count: brandMentions.length\n  });\n}\n\nreturn result.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -16
+      ],
+      "id": "a13da8fc-81e4-41e3-a995-b12f2539154e",
+      "name": "Group by Brands"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "collection": "day_reports",
+        "fields": "=brand_name,report_content,generation_timestamp,mentions_analyzed_count,report_period_start,report_period_end,days_ago_analyzed",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        208
+      ],
+      "id": "0eecef94-6903-400c-a3b2-25399fbc01e7",
+      "name": "Save Report to DB",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "id": "cf0ddc6b-02d6-4e0c-a38a-988cbcee3d13",
+      "name": "Day Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        -16
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Variables": {
+      "main": [
+        [
+          {
+            "node": "Generate Days List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Days List": {
+      "main": [
+        [
+          {
+            "node": "Split Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Report for DB": {
+      "main": [
+        [
+          {
+            "node": "Save Report to DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Report to DB": {
+      "main": [
+        [
+          {
+            "node": "Split Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Day Trigger": {
+      "main": [
+        [
+          {
+            "node": "Variables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Days": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group by Brands": {
+      "main": [
+        [
+          {
+            "node": "Analyze Document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Document": {
+      "main": [
+        [
+          {
+            "node": "Prepare Report for DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Documents": {
+      "main": [
+        [
+          {
+            "node": "Group by Brands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "17ff1c4c-72c5-45eb-83cb-a4f9ea04ed8a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+  },
+  "id": "RQrr6pAekCkgVfqX",
+  "tags": []
+}

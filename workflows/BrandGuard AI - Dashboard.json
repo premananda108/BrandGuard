@@ -1,0 +1,117 @@
+{
+  "name": "BrandGuard AI - Dashboard",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f7cff911-2d1c-42d2-9987-99430be199c6",
+      "name": "Webhook",
+      "webhookId": "40ad84b1-668a-48fb-9030-c9b082795491"
+    },
+    {
+      "parameters": {
+        "operation": "aggregate",
+        "collection": "mentions",
+        "query": "=[\n  {\n    \"$facet\": {\n      \"mentionsByBrandByDay\": [\n        { \"$project\": { \"date\": { \"$dateToString\": { \"format\": \"%Y-%m-%d\", \"date\": { \"$toDate\": { \"$multiply\": [\"$creation_timestamp\", 1000] } } } }, \"brand_name\": 1 } },\n        { \"$group\": { \"_id\": { \"date\": \"$date\", \"brand\": \"$brand_name\" }, \"count\": { \"$sum\": 1 } } },\n        { \"$sort\": { \"_id.date\": 1 } },\n        { \"$project\": { \"_id\": 0, \"date\": \"$_id.date\", \"brand\": \"$_id.brand\", \"count\": \"$count\" } }\n      ],\n      \"sentimentByBrand\": [\n        { \"$project\": { \"brand_name\": 1, \"sentiment_category\": { \"$switch\": { \"branches\": [ { \"case\": { \"$gt\": [\"$sentiment_score\", 0.2] }, \"then\": \"Positive\" }, { \"case\": { \"$lt\": [\"$sentiment_score\", -0.2] }, \"then\": \"Negative\" } ], \"default\": \"Neutral\" } } } },\n        { \"$group\": { \"_id\": { \"brand\": \"$brand_name\", \"sentiment\": \"$sentiment_category\" }, \"count\": { \"$sum\": 1 } } },\n        { \"$project\": { \"_id\": 0, \"brand\": \"$_id.brand\", \"sentiment\": \"$_id.sentiment\", \"count\": \"$count\" } }\n      ],\n      \"sourcesByBrand\": [\n        { \"$group\": { \"_id\": { \"source\": \"$source\", \"brand\": \"$brand_name\" }, \"count\": { \"$sum\": 1 } } },\n        { \"$sort\": { \"count\": -1 } },\n        { \"$project\": { \"_id\": 0, \"source\": \"$_id.source\", \"brand\": \"$_id.brand\", \"count\": \"$count\" } }\n      ]\n    }\n  },\n  {\n    \"$project\": {\n      \"mentionsByBrandByDay\": \"$mentionsByBrandByDay\",\n      \"sentimentByBrand\": \"$sentimentByBrand\",\n      \"sourcesByBrand\": \"$sourcesByBrand\"\n    }\n  }\n]"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c455dda2-7413-41b5-a9d3-daa900f6541b",
+      "name": "Aggregate documents",
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <title>BrandGuard AI - Dashboard</title>\n    <script src=\"https://cdn.tailwindcss.com\"></script>\n    <script src=\"https://cdn.jsdelivr.net/npm/chart.js\"></script>\n    <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap\" rel=\"stylesheet\">\n    <style>\n        * {\n            font-family: 'Inter', sans-serif;\n        }\n\n        body {\n            background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%);\n        }\n\n        .chart-card {\n            background: white;\n            border-radius: 1rem;\n            padding: 1.5rem;\n            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);\n        }\n    </style>\n</head>\n\n<body class=\"p-6 md:p-10\">\n    <div class=\"mb-8 p-8 bg-white/20 backdrop-blur-lg rounded-2xl shadow-lg\">\n        <div class=\"flex justify-between items-center mb-6\">\n            <div>\n                <h1 class=\"text-4xl font-bold text-white mb-2\">📊 BrandGuard AI Dashboard</h1>\n                <p class=\"text-white/80 text-lg\">High-level overview of brand mentions and analytics</p>\n            </div>\n        </div>\n\n        <!-- Navigation Menu -->\n        <nav class=\"flex flex-wrap gap-3\">\n            <span class=\"bg-white/30 text-white font-medium py-2 px-4 rounded-lg\">\n                📊 Dashboard\n            </span>\n            <a href=\"BrandMentionReport\"\n                class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n                🔍 All Mentions\n            </a>\n            <a href=\"DailySummary\"\n                class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n                📅 Daily Reports\n            </a>\n            <a href=\"WeeklySummary\"\n                class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n                📈 Weekly Reports\n            </a>\n        </nav>\n    </div>\n\n    <div class=\"grid grid-cols-1 lg:grid-cols-3 gap-8\">\n        <!-- Sentiment Chart -->\n        <div class=\"chart-card lg:col-span-1\">\n            <h2 class=\"text-xl font-bold text-gray-800 mb-4\">Sentiment Distribution</h2>\n            <div style=\"height: 300px;\"><canvas id=\"sentimentChart\"></canvas></div>\n        </div>\n\n        <!-- Mentions over Time Chart -->\n        <div class=\"chart-card lg:col-span-2\">\n            <h2 class=\"text-xl font-bold text-gray-800 mb-4\">Mentions Over Time</h2>\n            <div style=\"height: 300px;\"><canvas id=\"mentionsTimeChart\"></canvas></div>\n        </div>\n\n        <!-- Top Sources Chart -->\n        <div class=\"chart-card lg:col-span-3\">\n            <h2 class=\"text-xl font-bold text-gray-800 mb-4\">Top Sources</h2>\n            <div style=\"height: 300px;\"><canvas id=\"sourcesChart\"></canvas></div>\n        </div>\n    </div>\n    <script>\n        // Функция для распаковки массива (если нужно)\n        const getData = data => Array.isArray(data) ? data[0] : data;\n        window.dashboardData = getData({{ JSON.stringify($input.all().map(item => item.json)) }});\n\n        document.addEventListener('DOMContentLoaded', function () {\n            const rawData = window.dashboardData || {};\n\n            const sentimentData = rawData.sentimentByBrand;\n            const mentionsByBrandByDay = rawData.mentionsByBrandByDay;\n            const sourcesByBrand = rawData.sourcesByBrand; // исправлено\n\n            // --- Chart 1: Sentiment Distribution ---\n            if (sentimentData && document.getElementById('sentimentChart')) {\n                const uniqueBrands = [...new Set(sentimentData.map(item => item.brand))].sort();\n                const sentimentTypes = ['Positive', 'Neutral', 'Negative'];\n                const sentimentColors = { Positive: '#22c55e', Neutral: '#6b7280', Negative: '#ef4444' };\n\n                const brandTotals = {};\n                uniqueBrands.forEach(brand => {\n                    brandTotals[brand] = sentimentData\n                        .filter(item => item.brand === brand)\n                        .reduce((sum, item) => sum + item.count, 0);\n                });\n\n                const datasets = sentimentTypes.map(sentiment => {\n                    const data = uniqueBrands.map(brand => {\n                        const item = sentimentData.find(d => d.brand === brand && d.sentiment === sentiment);\n                        const count = item ? item.count : 0;\n                        const total = brandTotals[brand];\n                        return total > 0 ? (count / total) * 100 : 0;\n                    });\n                    return { label: sentiment, data, backgroundColor: sentimentColors[sentiment] };\n                });\n\n                new Chart(document.getElementById('sentimentChart'), {\n                    type: 'bar',\n                    data: { labels: uniqueBrands, datasets },\n                    options: {\n                        responsive: true,\n                        maintainAspectRatio: false,\n                        indexAxis: 'x',\n                        scales: {\n                            x: { stacked: true },\n                            y: { stacked: true, max: 100, ticks: { callback: value => value + '%' } }\n                        }\n                    }\n                });\n            }\n\n            // --- Chart 2: Mentions Over Time ---\n            if (mentionsByBrandByDay && document.getElementById('mentionsTimeChart')) {\n                const uniqueDates = [...new Set(mentionsByBrandByDay.map(item => item.date))].sort();\n                const uniqueBrands = [...new Set(mentionsByBrandByDay.map(item => item.brand))];\n                const brandColors = ['#667eea', '#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#8b5cf6'];\n\n                const datasets = uniqueBrands.map((brand, index) => {\n                    const counts = uniqueDates.map(date => {\n                        const item = mentionsByBrandByDay.find(d => d.date === date && d.brand === brand);\n                        return item ? item.count : 0;\n                    });\n                    return {\n                        label: brand,\n                        data: counts,\n                        borderColor: brandColors[index % brandColors.length],\n                        tension: 0.1,\n                        fill: false\n                    };\n                });\n\n                new Chart(document.getElementById('mentionsTimeChart'), {\n                    type: 'line',\n                    data: { labels: uniqueDates, datasets },\n                    options: { responsive: true, maintainAspectRatio: false }\n                });\n            }\n\n            // --- Chart 3: Top Sources (Grouped Bar) ---\n            if (sourcesByBrand && document.getElementById('sourcesChart')) {\n                const uniqueSources = [...new Set(sourcesByBrand.map(item => item.source))];\n                const uniqueBrands = [...new Set(sourcesByBrand.map(item => item.brand))];\n                const brandColors = ['#667eea', '#f59e0b', '#10b981', '#ef4444', '#3b82f6', '#8b5cf6'];\n\n                const datasets = uniqueBrands.map((brand, index) => {\n                    const data = uniqueSources.map(source => {\n                        const item = sourcesByBrand.find(d => d.source === source && d.brand === brand);\n                        return item ? item.count : 0;\n                    });\n                    return {\n                        label: brand,\n                        data,\n                        backgroundColor: brandColors[index % brandColors.length]\n                    };\n                });\n\n                new Chart(document.getElementById('sourcesChart'), {\n                    type: 'bar',\n                    data: { labels: uniqueSources, datasets },\n                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }\n                });\n            }\n        });\n\n        // Function to update URL when navigating\n\n    </script>\n</body>\n\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9535f083-d81e-4502-9b8b-8d437c176f4c",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        656,
+        0
+      ],
+      "id": "15ea4da5-f6f4-4320-b8f3-02ffb33fb347",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Aggregate documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate documents": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0ff96cb8-e33d-4c67-9f61-fa4738c17d0f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+  },
+  "id": "WBwVIm4e9ZhSxBnA",
+  "tags": []
+}

@@ -1,0 +1,119 @@
+{
+  "name": "Weekly Summary View",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "WeeklySummary",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        128,
+        272
+      ],
+      "id": "0810d3a5-472d-4eef-a4e1-3350a6d58213",
+      "name": "Weekly Webhook",
+      "webhookId": "weekly-summary-webhook-id"
+    },
+    {
+      "parameters": {
+        "collection": "weekly_reports",
+        "options": {
+          "limit": 50,
+          "sort": "{\"generation_timestamp\": -1}"
+        }
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        272
+      ],
+      "id": "2f730c55-f7f8-4aa5-8097-16c4faf7d7ba",
+      "name": "Find Weekly Reports",
+      "alwaysOutputData": false,
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Weekly Reports Archive</title>\n  <script src=\"https://cdn.tailwindcss.com\"></script>\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js\"></script>\n  <script src=\"https://code.jquery.com/jquery-3.7.0.js\"></script>\n  <script src=\"https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js\"></script>\n  <link rel=\"stylesheet\" type=\"text/css\" href=\"https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css\">\n  <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap\" rel=\"stylesheet\">\n  <style>\n    * { font-family: 'Inter', sans-serif; }\n    body { background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%); min-height: 100vh; }\n    .table-container { background: rgba(255, 255, 255, 0.98); border-radius: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); }\n    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); z-index: 1000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease; }\n    .modal-overlay.show { display: flex; opacity: 1; }\n    .modal-content { background: white; border-radius: 20px; width: 95%; max-width: 1200px; max-height: 90vh; overflow-y: auto; transform: scale(0.9); transition: transform 0.3s ease; }\n    .modal-overlay.show .modal-content { transform: scale(1); }\n    .report-content { line-height: 1.75; color: #1f2937; }\n    .report-content h1 { font-size: 2.25rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 3px solid #1e3a8a; padding-bottom: 0.75rem; color: #111827; }\n    .report-content h2 { font-size: 1.875rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 1.25rem; color: #1e3a8a; }\n    .report-content h3 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; margin-bottom: 1rem; color: #3730a3; }\n    .report-content p { margin-bottom: 1.25rem; }\n    .report-content ul { list-style-type: disc; margin-left: 1.75rem; margin-bottom: 1.25rem; }\n    .report-content li { margin-bottom: 0.5rem; }\n    .report-content strong { font-weight: 600; color: #111827; }\n    .close-button { position: absolute; top: 20px; right: 20px; background: #e5e7eb; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s ease; font-size: 1.5rem; color: #4b5563; }\n    .close-button:hover { background: #d1d5db; }\n    .stats-badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 500; margin-right: 0.5rem; }\n  </style>\n</head>\n<body class=\"p-6 md:p-10\">\n  <div class=\"mb-8 p-8 bg-white/20 backdrop-blur-lg rounded-2xl shadow-lg\">\n    <div class=\"flex justify-between items-center mb-6\">\n      <div>\n        <h1 class=\"text-4xl font-bold text-white mb-2\">📈 Weekly Reports Archive</h1>\n        <p class=\"text-white/80 text-lg\">Strategic insights and trends analysis by brand</p>\n      </div>\n    </div>\n    \n    <!-- Navigation Menu -->\n    <nav class=\"flex flex-wrap gap-3\">\n      <a href=\"Dashboard\" class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📊 Dashboard\n      </a>\n      <a href=\"BrandMentionReport\" class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        🔍 All Mentions\n      </a>\n      <a href=\"DailySummary\" class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📅 Daily Reports\n      </a>\n      <span class=\"bg-white/30 text-white font-medium py-2 px-4 rounded-lg\">\n        📈 Weekly Reports\n      </span>\n    </nav>\n  </div>\n\n  <div class=\"table-container p-6 md:p-10\">\n    <table id=\"weeklyReportsTable\" class=\"w-full display\">\n      <thead class=\"bg-gray-50\">\n        <tr>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Week Period</th>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Brand</th>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Total Mentions</th>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Days Analyzed</th>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Generated</th>\n        </tr>\n      </thead>\n      <tbody id=\"weekly-reports-tbody\" class=\"bg-white divide-y divide-gray-200\">\n        <!-- Rows will be injected by JS -->\n      </tbody>\n    </table>\n  </div>\n\n  <div id=\"weeklyReportModal\" class=\"modal-overlay\">\n    <div class=\"modal-content relative\">\n        <button id=\"closeWeeklyModalBtn\" class=\"close-button\">&times;</button>\n        <div id=\"modal-weekly-report-content\" class=\"report-content p-8 md:p-12\"></div>\n    </div>\n  </div>\n\n  <script>\n    window.weeklyReports = {{ JSON.stringify($input.all().map(item => item.json)) }};\n\n    function formatDate(timestamp) {\n      return new Date(timestamp * 1000).toLocaleDateString('en-US', {\n        year: 'numeric',\n        month: 'short',\n        day: 'numeric'\n      });\n    }\n\n    function formatWeekPeriod(startTimestamp, endTimestamp) {\n      const start = formatDate(startTimestamp);\n      const end = formatDate(endTimestamp);\n      return `${start} - ${end}`;\n    }\n\n    $(document).ready(function() {\n      const tbody = $('#weekly-reports-tbody');\n      if (window.weeklyReports && window.weeklyReports.length > 0) {\n        window.weeklyReports.forEach((report, index) => {\n          const weekPeriod = formatWeekPeriod(report.report_period_start, report.report_period_end);\n          const generatedDate = formatDate(report.generation_timestamp);\n\n          const row = `\n            <tr class=\"weekly-report-row cursor-pointer hover:bg-blue-50\" data-index=\"${index}\">\n              <td class=\"p-4 whitespace-nowrap text-sm font-medium text-gray-900\">${weekPeriod}</td>\n              <td class=\"p-4 whitespace-nowrap text-sm text-gray-500\">${report.brand_name}</td>\n              <td class=\"p-4 whitespace-nowrap text-sm text-gray-500\">\n                <span class=\"stats-badge\">${report.total_mentions_analyzed || 'N/A'}</span>\n              </td>\n              <td class=\"p-4 whitespace-nowrap text-sm text-gray-500\">\n                <span class=\"stats-badge\">${report.days_with_data || 'N/A'}</span>\n              </td>\n              <td class=\"p-4 whitespace-nowrap text-sm text-gray-500\">${generatedDate}</td>\n            </tr>\n          `;\n          tbody.append(row);\n        });\n      }\n\n      $('#weeklyReportsTable').DataTable({\n        order: [[4, 'desc']], // Sort by generated date descending\n        pageLength: 25\n      });\n\n      $('#weekly-reports-tbody').on('click', '.weekly-report-row', function() {\n        const index = $(this).data('index');\n        const reportData = window.weeklyReports[index];\n\n        try {\n          let markdownText = reportData.weekly_report_content;\n\n          // If the content is JSON, extract the text\n          if (markdownText.startsWith('{')) {\n            const reportContentJson = JSON.parse(markdownText);\n            markdownText = reportContentJson.parts ? reportContentJson.parts[0].text : reportContentJson.content || markdownText;\n          }\n\n          const converter = new showdown.Converter({\n            tables: true,\n            strikethrough: true,\n            tasklists: true,\n            emoji: true\n          });\n          const htmlContent = converter.makeHtml(markdownText);\n\n          $('#modal-weekly-report-content').html(htmlContent);\n          $('#weeklyReportModal').addClass('show');\n        } catch (error) {\n          console.error('Error parsing or rendering weekly report content:', error);\n          alert('Could not display weekly report. Content might be malformed.');\n        }\n      });\n\n      $(document).on('click', '#closeWeeklyModalBtn', () => $('#weeklyReportModal').removeClass('show'));\n      $('#weeklyReportModal').click(function(e) { if(e.target === this) $(this).removeClass('show'); });\n    });\n\n\n  </script>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        272
+      ],
+      "id": "b7ded276-1495-42ed-8937-788d917c8150",
+      "name": "Generate Weekly HTML"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        768,
+        272
+      ],
+      "id": "f52596ac-ec70-4063-b8ad-9820012334f7",
+      "name": "Respond to Weekly Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Weekly Webhook": {
+      "main": [
+        [
+          {
+            "node": "Find Weekly Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Weekly Reports": {
+      "main": [
+        [
+          {
+            "node": "Generate Weekly HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Weekly HTML": {
+      "main": [
+        [
+          {
+            "node": "Respond to Weekly Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2b034a6c-b81b-486b-a3d8-28279d28d411",
+  "meta": {
+    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+  },
+  "id": "DusQtiAA23mdsohO",
+  "tags": []
+}

@@ -1,0 +1,119 @@
+{
+  "name": "Daily Summary View",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "DailySummary",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        384,
+        -192
+      ],
+      "id": "56159305-5337-452c-8574-56f5d256b4dd",
+      "name": "Webhook",
+      "webhookId": "55c21687-44ec-4897-9b90-a3a46d74200d"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1024,
+        -192
+      ],
+      "id": "3a6e2eed-1dfe-408c-9cba-6515334ccf7a",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Daily Summaries Archive</title>\n  <script src=\"https://cdn.tailwindcss.com\"></script>\n  <script src=\"https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js\"></script>\n  <script src=\"https://code.jquery.com/jquery-3.7.0.js\"></script>\n  <script src=\"https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js\"></script>\n  <link rel=\"stylesheet\" type=\"text/css\" href=\"https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css\">\n  <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap\" rel=\"stylesheet\">\n  <style>\n    * { font-family: 'Inter', sans-serif; }\n    body { background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%); min-height: 100vh; }\n    .table-container { background: rgba(255, 255, 255, 0.98); border-radius: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); }\n    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); z-index: 1000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease; }\n    .modal-overlay.show { display: flex; opacity: 1; }\n    .modal-content { background: white; border-radius: 20px; width: 90%; max-width: 900px; max-height: 90vh; overflow-y: auto; transform: scale(0.9); transition: transform 0.3s ease; }\n    .modal-overlay.show .modal-content { transform: scale(1); }\n    .report-content { line-height: 1.75; color: #1f2937; }\n    .report-content h1 { font-size: 2.25rem; font-weight: 700; margin-bottom: 1.5rem; border-bottom: 3px solid #1e3a8a; padding-bottom: 0.75rem; color: #111827; }\n    .report-content h2 { font-size: 1.875rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 1.25rem; color: #1e3a8a; }\n    .report-content h3 { font-size: 1.5rem; font-weight: 600; margin-top: 2rem; margin-bottom: 1rem; color: #3730a3; }\n    .report-content p { margin-bottom: 1.25rem; }\n    .report-content ul { list-style-type: disc; margin-left: 1.75rem; margin-bottom: 1.25rem; }\n    .report-content strong { font-weight: 600; color: #111827; }\n    .close-button { position: absolute; top: 20px; right: 20px; background: #e5e7eb; border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.3s ease; font-size: 1.5rem; color: #4b5563; }\n    .close-button:hover { background: #d1d5db; }\n  </style>\n</head>\n<body class=\"p-6 md:p-10\">\n  <div class=\"mb-8 p-8 bg-white/20 backdrop-blur-lg rounded-2xl shadow-lg\">\n    <div class=\"flex justify-between items-center mb-6\">\n      <div>\n        <h1 class=\"text-4xl font-bold text-white mb-2\">📅 Daily Summaries Archive</h1>\n        <p class=\"text-white/80 text-lg\">AI-powered daily analysis by brand - click on a report to view details</p>\n      </div>\n    </div>\n    \n    <!-- Navigation Menu -->\n    <nav class=\"flex flex-wrap gap-3\">\n      <a href=\"Dashboard\" class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📊 Dashboard\n      </a>\n      <a href=\"BrandMentionReport\" class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        🔍 All Mentions\n      </a>\n      <span class=\"bg-white/30 text-white font-medium py-2 px-4 rounded-lg\">\n        📅 Daily Reports\n      </span>\n      <a href=\"WeeklySummary\" class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📈 Weekly Reports\n      </a>\n    </nav>\n  </div>\n\n  <div class=\"table-container p-6 md:p-10\">\n    <table id=\"summariesTable\" class=\"w-full display\">\n      <thead class=\"bg-gray-50\">\n        <tr>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Brand & Period</th>\n          <th class=\"p-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider\">Report Generated</th>\n        </tr>\n      </thead>\n      <tbody id=\"summaries-tbody\" class=\"bg-white divide-y divide-gray-200\">\n        <!-- Rows will be injected by JS -->\n      </tbody>\n    </table>\n  </div>\n\n  <div id=\"reportModal\" class=\"modal-overlay\">\n    <div class=\"modal-content relative\">\n        <button id=\"closeModalBtn\" class=\"close-button\">&times;</button>\n        <div id=\"modal-report-content\" class=\"report-content p-8 md:p-12\"></div>\n    </div>\n  </div>\n\n  <script>\n    window.dayReports = {{ JSON.stringify($input.all().map(item => item.json)) }};\n\n    function formatBrandAndPeriod(report) {\n      const brandName = report.brand_name || 'Unknown Brand';\n\n      // Get the analysis period from report_period_start\n      if (report.report_period_start) {\n        const startDate = new Date(report.report_period_start * 1000);\n        const dateStr = startDate.toLocaleDateString('en-US', {\n          year: 'numeric',\n          month: 'short',\n          day: 'numeric'\n        });\n        return `<div class=\"font-semibold text-gray-900\">${brandName}</div><div class=\"text-sm text-gray-500\">${dateStr}</div>`;\n      }\n      return `<div class=\"font-semibold text-gray-900\">${brandName}</div><div class=\"text-sm text-gray-500\">Unknown Period</div>`;\n    }\n\n    function formatReportGenerated(report) {\n      // Use generation_timestamp\n      if (report.generation_timestamp) {\n        const generatedDate = new Date(report.generation_timestamp * 1000);\n        return generatedDate.toLocaleString('en-US', {\n          year: 'numeric',\n          month: 'short',\n          day: 'numeric',\n          hour: '2-digit',\n          minute: '2-digit'\n        });\n      }\n      return 'Unknown';\n    }\n\n    $(document).ready(function() {\n      const tbody = $('#summaries-tbody');\n      if (window.dayReports && window.dayReports.length > 0) {\n        window.dayReports.forEach((report, index) => {\n          const brandAndPeriod = formatBrandAndPeriod(report);\n          const reportGenerated = formatReportGenerated(report);\n          const row = `\n            <tr class=\"report-row cursor-pointer hover:bg-gray-50\" data-index=\"${index}\">\n              <td class=\"p-4 whitespace-nowrap\">${brandAndPeriod}</td>\n              <td class=\"p-4 whitespace-nowrap text-sm text-gray-500\">${reportGenerated}</td>\n            </tr>\n          `;\n          tbody.append(row);\n        });\n      }\n\n      $('#summariesTable').DataTable({\n        order: [[1, 'desc']], // Sort by report generated time descending (newest first)\n        pageLength: 25,\n        columnDefs: [\n          {\n            targets: 0,\n            type: 'html' // Allow HTML content in first column\n          }\n        ]\n      });\n\n      $('#summaries-tbody').on('click', '.report-row', function() {\n        const index = $(this).data('index');\n        const reportData = window.dayReports[index];\n        \n        try {\n          const reportContentJson = JSON.parse(reportData.report_content);\n          const markdownText = reportContentJson.parts[0].text;\n\n          const converter = new showdown.Converter({ tables: true, strikethrough: true, tasklists: true });\n          const htmlContent = converter.makeHtml(markdownText);\n\n          $('#modal-report-content').html(htmlContent);\n          $('#reportModal').addClass('show');\n        } catch (error) {\n          console.error('Error parsing or rendering report content:', error);\n          alert('Could not display report. Content might be malformed.');\n        }\n      });\n\n      $(document).on('click', '#closeModalBtn', () => $('#reportModal').removeClass('show'));\n      $('#reportModal').click(function(e) { if(e.target === this) $(this).removeClass('show'); });\n    });\n\n\n  </script>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        -192
+      ],
+      "id": "9a9594c9-e063-4aec-99f4-eb93310f9164",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "collection": "day_reports",
+        "options": {
+          "limit": 100
+        }
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        -192
+      ],
+      "id": "024113d7-6472-4d56-8f0d-ada1c22579e7",
+      "name": "Find documents",
+      "alwaysOutputData": false,
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Find documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find documents": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "71416146-ca0b-4e7d-9b33-ca8cf891c5f3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+  },
+  "id": "FAa8kraHnc6zaeIM",
+  "tags": []
+}

@@ -1,0 +1,455 @@
+{
+  "name": "Brand Monitoring Step 3",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Analyze this brand mention for reputation monitoring:\n\nBrand Name: \"{{ $('Loop Over Items').item.json.brand_name }}\"\nContent: \"{{ $('Loop Over Items').item.json.content }}\"\nSource: {{ $('Loop Over Items').item.json.source }}\nAuthor: {{ $('Loop Over Items').item.json.author }}\nEngagement: {{ $('Loop Over Items').item.json.engagement_score }}\nDate: {{ $('Loop Over Items').item.json.creation_date }}\n\nProvide analysis in JSON format:\n{\n\"sentiment\": {\n\"score\": 0.8,\n\"confidence\": 0.95,\n\"emotion\": \"joy\"\n},\n\"urgency_level\": 2,\n\"key_topics\": [\"new feature\", \"customer support\"],\n\"crisis_indicators\": [],\n\"action_required\": false,\n\"recommended_response\": \"Thank the user for their positive feedback.\",\n\"business_impact\": {\n\"category\": \"product\", // Must be one of: \"product\", \"service\", \"leadership\", \"values\"\n\"severity\": \"low\" // Must be one of: \"low\", \"medium\", \"high\", \"critical\"\n}\n}\n"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        832,
+        640
+      ],
+      "id": "a91d99ac-99da-4ec7-be12-ae9a04f5e754",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Fy3hEpmRJUJBoMp0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const sanitizedItem = {};\nconst inputData = $input.item.json;\n\n// Проходим по всем ключам во входящем объекте\nfor (const key in inputData) {\n  const value = inputData[key];\n  \n  // Если значение null или undefined, заменяем его на пустую строку\n  if (value === null || value === undefined) {\n    sanitizedItem[key] = '';\n  } \n  // Если значение - объект (например, вложенный JSON), превращаем его в строку\n  else if (typeof value === 'object') {\n    sanitizedItem[key] = JSON.stringify(value);\n  }\n  // Все остальные значения оставляем как есть (n8n сам их преобразует)\n  else {\n    sanitizedItem[key] = value;\n  }\n}\n\n// Возвращаем очищенный объект\nreturn { json: sanitizedItem };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1504,
+        640
+      ],
+      "id": "ab82a025-40af-432b-8045-60668b81e21b",
+      "name": "Sanitize Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "const geminiOutput = $input.item.json;\nconst rawText = geminiOutput.content.parts[0].text;\n\nconst firstBraceIndex = rawText.indexOf('{');\nconst lastBraceIndex = rawText.lastIndexOf('}');\nlet analysisData;\nif (firstBraceIndex !== -1 && lastBraceIndex > firstBraceIndex) {\n  const jsonString = rawText.substring(firstBraceIndex, lastBraceIndex + 1);\n  analysisData = JSON.parse(jsonString);\n} else {\n  throw new Error(`Could not find JSON in response.`);\n}\n\n// Возвращаем ТОЛЬКО объект с анализом\nreturn { json: { analysis: analysisData } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        640
+      ],
+      "id": "c14a0526-cee6-4736-9401-ee2889b59ad4",
+      "name": "Parse AI Analysis"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b96e867-006f-4b4a-a9a9-c86abd6b2fe0",
+              "name": "brand_name",
+              "value": "={{ $('Set id').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "unified-id",
+              "name": "id",
+              "value": "={{ $('Set id').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "name": "source",
+              "value": "={{ $('Set id').item.json.source }}",
+              "type": "string"
+            },
+            {
+              "id": "content",
+              "name": "content",
+              "value": "={{ $('Set id').item.json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "author",
+              "name": "author",
+              "value": "={{ $('Set id').item.json.author }}",
+              "type": "string"
+            },
+            {
+              "id": "url",
+              "name": "url",
+              "value": "={{ $('Set id').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "engagement-score",
+              "name": "engagement_score",
+              "value": "={{ $('Set id').item.json.engagement_score }}",
+              "type": "number"
+            },
+            {
+              "id": "creation-date",
+              "name": "creation_date",
+              "value": "={{ $('Set id').item.json.creation_date }}",
+              "type": "string"
+            },
+            {
+              "id": "sentiment-score",
+              "name": "sentiment_score",
+              "value": "={{ $json.analysis.sentiment.score }}",
+              "type": "number"
+            },
+            {
+              "id": "sentiment-confidence",
+              "name": "sentiment_confidence",
+              "value": "={{ $json.analysis.sentiment.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "urgency-level",
+              "name": "urgency_level",
+              "value": "={{ $json.analysis.urgency_level }}",
+              "type": "number"
+            },
+            {
+              "id": "action-required",
+              "name": "action_required",
+              "value": "={{ $json.analysis.action_required }}",
+              "type": "boolean"
+            },
+            {
+              "id": "business-impact-severity",
+              "name": "business_impact_severity",
+              "value": "={{ $json.analysis.business_impact.severity }}",
+              "type": "string"
+            },
+            {
+              "id": "key-topics",
+              "name": "key_topics",
+              "value": "={{ $json.analysis.key_topics }}",
+              "type": "string"
+            },
+            {
+              "id": "crisis-indicators",
+              "name": "crisis_indicators",
+              "value": "={{ $json.analysis.crisis_indicators }}",
+              "type": "string"
+            },
+            {
+              "id": "recommended-response",
+              "name": "recommended_response",
+              "value": "={{ $json.analysis.recommended_response }}",
+              "type": "string"
+            },
+            {
+              "id": "platform-specific",
+              "name": "platform_specific",
+              "value": "={{ $('Set id').item.json.platform_specific }}",
+              "type": "string"
+            },
+            {
+              "id": "processed-timestamp",
+              "name": "processed_timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "creation_timestamp",
+              "name": "creation_timestamp",
+              "value": "={{ DateTime.fromISO($('Set id').item.json.creation_date).toSeconds() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1328,
+        640
+      ],
+      "id": "4feb17a8-19aa-4bbe-96b5-17c474d344f1",
+      "name": "Final Data Normalizer"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "collection": "mentions",
+        "fields": "=brand_name,source,content,author,url,engagement_score,creation_date,sentiment_score,sentiment_confidence,urgency_level,action_required,business_impact_severity,key_topics,crisis_indicators,recommended_response,platform_specific,processed_timestamp,creation_timestamp",
+        "upsert": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        640
+      ],
+      "id": "72b7380e-c59d-40c3-8c90-b12c861a8de0",
+      "name": "Append or update",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1056,
+        368
+      ],
+      "id": "978694a4-d745-4dda-b9c4-b4659456ea48",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        384
+      ],
+      "id": "710df704-4fa1-45a4-851b-24091872c43d",
+      "name": "Step 2"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {},
+        "query": "={\n  \"id\": \"{{ $json.id }}\"\n}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        384
+      ],
+      "id": "61b0ee22-6839-464b-b8c1-531a485ad383",
+      "name": "Find documents",
+      "alwaysOutputData": true,
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dfb4d528-ce42-432e-8bd2-c08fe174b518",
+              "name": "id",
+              "value": "={{ $json.url.replace(/^(https?:\\/\\/)?/, '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1376,
+        384
+      ],
+      "id": "5a336a78-ed13-4093-865d-3d9c4a154d26",
+      "name": "Set id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "adfea21f-18eb-47a2-9a7f-7dcad831e73c",
+              "leftValue": "={{ $json.content.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        384
+      ],
+      "id": "11f530bf-f3be-44eb-8f91-c77e65b3c2b9",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitize Data": {
+      "main": [
+        [
+          {
+            "node": "Append or update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Final Data Normalizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Data Normalizer": {
+      "main": [
+        [
+          {
+            "node": "Sanitize Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Set id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step 2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find documents": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set id": {
+      "main": [
+        [
+          {
+            "node": "Find documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1ee7e3d3-4caa-4645-8750-14aeb0e1bf34",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+  },
+  "id": "e5zL1Ry41WDnEpFi",
+  "tags": []
+}

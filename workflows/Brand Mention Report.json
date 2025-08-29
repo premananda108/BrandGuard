@@ -1,0 +1,172 @@
+{
+  "name": "Brand Mention Report",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "BrandMentionReport",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        32,
+        32
+      ],
+      "id": "4049788a-7ee0-44bf-b5e7-5e77f9796665",
+      "name": "Webhook",
+      "webhookId": "bba16ec4-1f64-4525-902b-83cffdb4f630"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simplified Pagination Controller - No Complex Filters\nconst inputData = $input.first().json;\nconst queryParams = inputData.query || {};\nconst params = { ...queryParams };\n\nconsole.log('Received parameters:', params);\n\n// Pagination settings\nconst page = Math.max(0, parseInt(params.page) || 0);\nconst size = Math.min(100, Math.max(10, parseInt(params.size) || 25));\nconst skip = page * size;\n\nconsole.log(`Pagination: page=${page}, size=${size}, skip=${skip}`);\n\nreturn [{\n  json: {\n    pagination: {\n      page: page,\n      size: size,\n      skip: skip\n    },\n    originalParams: params\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        32
+      ],
+      "id": "fe068b32-5cf6-4189-b67c-f3617d56570f",
+      "name": "Pagination Controller"
+    },
+    {
+      "parameters": {
+        "html": "<!DOCTYPE html>\n<html lang=\"en\">\n\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Brand Mention Report - Simple Pagination</title>\n  <script src=\"https://cdn.tailwindcss.com\"></script>\n  <link href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap\" rel=\"stylesheet\">\n  <style>\n    * {\n      font-family: 'Inter', sans-serif;\n    }\n\n    body {\n      background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%);\n      min-height: 100vh;\n    }\n\n    .table-container {\n      background: rgba(255, 255, 255, 0.95);\n      border-radius: 15px;\n      overflow: hidden;\n      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);\n    }\n\n    .header-gradient {\n      background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #581c87 100%);\n    }\n\n    .modal-overlay {\n      position: fixed;\n      top: 0;\n      left: 0;\n      width: 100%;\n      height: 100%;\n      background: rgba(0, 0, 0, 0.7);\n      backdrop-filter: blur(5px);\n      z-index: 1000;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      opacity: 0;\n      transition: opacity 0.3s ease;\n    }\n\n    .modal-overlay.show {\n      display: flex;\n      opacity: 1;\n    }\n\n    .modal-content {\n      background: white;\n      border-radius: 20px;\n      width: 90%;\n      max-width: 900px;\n      max-height: 90vh;\n      overflow-y: auto;\n      transform: scale(0.9);\n      transition: transform 0.3s ease;\n    }\n\n    .modal-overlay.show .modal-content {\n      transform: scale(1);\n    }\n\n    .modal-header {\n      background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 100%);\n      color: white;\n      padding: 30px;\n      border-radius: 20px 20px 0 0;\n      position: relative;\n    }\n\n    .modal-body {\n      padding: 30px;\n    }\n\n    .close-button {\n      position: absolute;\n      top: 15px;\n      right: 20px;\n      background: rgba(255, 255, 255, 0.2);\n      border: none;\n      color: white;\n      width: 40px;\n      height: 40px;\n      border-radius: 50%;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      cursor: pointer;\n      transition: all 0.3s ease;\n    }\n\n    .loader {\n      border: 4px solid #f3f3f3;\n      border-top: 4px solid #667eea;\n      border-radius: 50%;\n      width: 40px;\n      height: 40px;\n      animation: spin 1s linear infinite;\n      margin: 40px auto;\n    }\n\n    @keyframes spin {\n      0% {\n        transform: rotate(0deg);\n      }\n\n      100% {\n        transform: rotate(360deg);\n      }\n    }\n  </style>\n</head>\n\n<body class=\"p-6\">\n  <div class=\"mb-8 p-8 bg-white/20 backdrop-blur-lg rounded-2xl shadow-lg\">\n    <div class=\"flex justify-between items-center mb-6\">\n      <div>\n        <h1 class=\"text-4xl font-bold text-white mb-2\">🔍 Brand Mention Report</h1>\n        <p class=\"text-white/80 text-lg\">Real-time brand monitoring dashboard</p>\n        </p>\n      </div>\n    </div>\n\n    <!-- Navigation Menu -->\n    <nav class=\"flex flex-wrap gap-3\">\n      <a href=\"Dashboard\"\n        class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📊 Dashboard\n      </a>\n      <span class=\"bg-white/30 text-white font-medium py-2 px-4 rounded-lg\">\n        🔍 All Mentions\n      </span>\n      <a href=\"DailySummary\"\n        class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📅 Daily Reports\n      </a>\n      <a href=\"WeeklySummary\"\n        class=\"text-white/90 hover:text-white bg-white/10 hover:bg-white/20 font-medium py-2 px-4 rounded-lg transition-colors\">\n        📈 Weekly Reports\n      </a>\n    </nav>\n  </div>\n\n  <div class=\"table-container\">\n    <div class=\"p-6\">\n      <table class=\"w-full table-auto\">\n        <thead class=\"header-gradient text-white\">\n          <tr>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Brand</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Source</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Date</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Post Preview</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Impact</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Urgency</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Sentiment</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Engagement</th>\n            <th class=\"p-4 text-left text-sm font-semibold uppercase tracking-wider\">Action Required</th>\n          </tr>\n        </thead>\n        <tbody class=\"text-gray-700 bg-white\">\n          {{\n          $json.results.map((j) => {\n          const sentimentScore = parseFloat(j.sentiment_score) || 0;\n\n          let sentimentIcon = '😐';\n          if (sentimentScore > 0.2) {\n            sentimentIcon = '😊';\n          }\n          if (sentimentScore < -0.2) {\n            sentimentIcon = '😞';\n          }\n          \n          let rowClass = 'mention-row cursor-pointer hover:bg-gray-50';\n          let urgencyIcon = '🟢';\n          \n          if (j.business_impact_severity === 'critical') {\n            rowClass += ' bg-red-50 border-l-4 border-red-400';\n            urgencyIcon = '🔴';\n          } else if (j.urgency_level >= 7) {\n            rowClass += ' bg-yellow-50 border-l-4 border-yellow-400';\n            urgencyIcon = '🟡';\n          }\n\n          const actionBadge = j.action_required\n            ? '<span class=\"inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800\">⚠️ Yes</span>'\n            : '<span class=\"inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800\">✅ No</span>';\n\n          const impactBadge = j.business_impact_severity === 'critical'\n            ? '<span class=\"inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800\">🚨 Critical</span>'\n            : j.business_impact_severity === 'high'\n            ? '<span class=\"inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800\">⚠️ High</span>'\n            : '<span class=\"inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800\">✅ Low</span>';\n\n          const date = new Date(j.creation_date);\n\n          return `\n            <tr class=\"${rowClass}\" data-id=\"${j.id || j._id}\">\n              <td class=\"p-4 border-b border-gray-200\">\n                <div class=\"flex items-center space-x-2\">\n                  <div\n                    class=\"w-8 h-8 bg-gradient-to-r from-purple-400 to-blue-400 rounded-full flex items-center justify-center text-white text-xs font-bold\">\n                    ${(j.brand_name || 'N')[0].toUpperCase()}\n                  </div>\n                  <span class=\"font-medium\">${j.brand_name || 'N/A'}</span>\n                </div>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">\n                <span\n                  class=\"inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800\">\n                  🌐 ${j.source || 'N/A'}\n                </span>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">\n                <div class=\"text-sm\">\n                  <div class=\"font-medium text-gray-900\">${date.toLocaleDateString()}</div>\n                  <div class=\"text-gray-500\">${date.toLocaleTimeString()}</div>\n                </div>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">\n                <div class=\"flex items-center space-x-2\">\n                  <span class=\"text-sm text-gray-600\">${(j.content || 'No content').substring(0, 80)}${(j.content || '').length > 80 ? '...' : ''}</span>\n                </div>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">${impactBadge}</td>\n              <td class=\"p-4 border-b border-gray-200\">\n                <span class=\"urgency-badge\">${urgencyIcon} ${j.urgency_level || 1}/10</span>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">\n                <span>${sentimentIcon} ${sentimentScore.toFixed(2)}</span>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">\n                <div class=\"flex items-center space-x-1\">\n                  <span class=\"text-sm font-medium\">${j.engagement_score || 0}</span>\n                </div>\n              </td>\n              <td class=\"p-4 border-b border-gray-200\">${actionBadge}</td>\n            </tr>\n            `;\n            }).join('')\n            }}\n        </tbody>\n      </table>\n    </div>\n  </div>\n\n  <!-- Pagination Controls -->\n  <div class=\"mt-6 p-6 bg-white/20 backdrop-blur-lg rounded-2xl shadow-lg\">\n    <div class=\"flex justify-between items-center\">\n      <div class=\"text-white/80 text-sm\">\n        Page {{ $json.pagination.page + 1 }}\n      </div>\n      <div class=\"flex gap-2\">\n        {{\n        (() => {\n        const currentPage = $json.pagination.page;\n        const totalResults = $json.results.length;\n        const pageSize = $json.pagination.size;\n\n        let buttons = '';\n\n        // Previous button\n        if (currentPage > 0) {\n        buttons += `<a href=\"?page=${currentPage - 1}\"\n          class=\"bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors\">←\n          Previous</a>`;\n        } else {\n        buttons += `<span class=\"bg-gray-400 text-white font-medium py-2 px-4 rounded-lg cursor-not-allowed\">←\n          Previous</span>`;\n        }\n\n        // Next button (disable if the current page has fewer results than the page size)\n        if (totalResults < pageSize) {\n          buttons += `<span class=\"bg-gray-400 text-white font-medium py-2 px-4 rounded-lg cursor-not-allowed\">Next\n          →</span>`;\n        } else {\n          buttons += `<a href=\"?page=${currentPage + 1}\"\n            class=\"bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors\">Next\n            →</a>`;\n        }\n\n        return buttons;\n        })()\n        }}\n      </div>\n    </div>\n  </div>\n\n  <!-- Detail Modal -->\n  <div id=\"detailModal\" class=\"modal-overlay\">\n    <!-- Modal content will be injected by JS -->\n  </div>\n\n  <script src=\"https://code.jquery.com/jquery-3.7.0.js\"></script>\n  <script>\n    const DETAIL_API_URL = 'ApiDetailedPost';\n\n    $(document).ready(function () {\n      // Row click handler for details\n      $('tbody').on('click', '.mention-row', function () {\n        const mentionId = $(this).data('id');\n        if (mentionId) {\n          showMentionDetails(mentionId);\n        }\n      });\n\n      // Modal handlers\n      $(document).on('click', '#closeModalBtn', closeModal);\n      $('#detailModal').click(function (e) { if (e.target === this) { closeModal(); } });\n    });\n\n    function showMentionDetails(mentionId) {\n      const modal = $('#detailModal');\n      modal.html('<div class=\"modal-content\"><div class=\"loader\"></div></div>').addClass('show');\n\n      fetch(DETAIL_API_URL + '?id=' + encodeURIComponent(mentionId))\n        .then(response => {\n          if (!response.ok) { throw new Error('Network response was not ok'); }\n          return response.json();\n        })\n        .then(data => {\n          renderModalContent(data);\n        })\n        .catch(error => {\n          console.error('Error fetching details:', error);\n          modal.html('<div class=\"modal-content\"><div class=\"p-8 text-red-500\">Error loading details.</div></div>');\n        });\n    }\n\n    function renderModalContent(data) {\n      const modal = $('#detailModal');\n      const parseJsonArray = (jsonString) => {\n        try {\n          if (!jsonString) return [];\n          if (typeof jsonString === 'object') return Array.isArray(jsonString) ? jsonString : [];\n          const parsed = JSON.parse(jsonString);\n          return Array.isArray(parsed) ? parsed : [];\n        } catch (e) { return []; }\n      };\n\n      const topics = parseJsonArray(data.key_topics).map(t => '<span class=\"tag bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium\">#' + t + '</span>').join(' ');\n      const crisis = parseJsonArray(data.crisis_indicators);\n      const crisisHtml = crisis.length > 0\n        ? crisis.map(c => '<span class=\"tag bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-medium\">' + c + '</span>').join(' ')\n        : '<p class=\"text-sm text-gray-500\">No crisis indicators found.</p>';\n\n      const modalContent =\n        '<div class=\"modal-content\">' +\n        '<div class=\"modal-header\">' +\n        '<h2 class=\"text-2xl font-bold\">' + (data.brand_name || 'Mention') + ' Details</h2>' +\n        '<button id=\"closeModalBtn\" class=\"close-button\">&times;</button>' +\n        '</div>' +\n        '<div class=\"modal-body p-6\">' +\n        '<div class=\"grid grid-cols-2 md:grid-cols-4 gap-4 mb-6\">' +\n        '<div class=\"p-4 text-center rounded-lg bg-gray-50 border\"><div class=\"text-2xl font-bold text-blue-600\">' + (data.sentiment_score || 0).toFixed(2) + '</div><div class=\"text-sm text-gray-500 mt-1\">Sentiment</div></div>' +\n        '<div class=\"p-4 text-center rounded-lg bg-gray-50 border\"><div class=\"text-2xl font-bold text-purple-600\">' + (data.urgency_level || 0) + '/10</div><div class=\"text-sm text-gray-500 mt-1\">Urgency</div></div>' +\n        '<div class=\"p-4 text-center rounded-lg bg-gray-50 border\"><div class=\"text-2xl font-bold text-green-600\">' + (data.engagement_score || 0) + '</div><div class=\"text-sm text-gray-500 mt-1\">Engagement</div></div>' +\n        '<div class=\"p-4 text-center rounded-lg bg-gray-50 border\"><div class=\"text-2xl font-bold text-red-600\">' + (data.business_impact_severity || 'N/A') + '</div><div class=\"text-sm text-gray-500 mt-1\">Impact</div></div>' +\n        '</div>' +\n        '<div class=\"bg-gray-50 p-4 rounded-lg mb-4\"><h3 class=\"text-lg font-semibold text-gray-800 mb-2\">Content Snippet</h3><p class=\"text-gray-700\">' + (data.content || '').substring(0, 300) + '...</p><a href=\"' + (data.url || '#') + '\" target=\"_blank\" class=\"text-blue-600 hover:underline mt-2 inline-block font-medium\">View Original Post &rarr;</a></div>' +\n        '<div class=\"bg-yellow-50 border-yellow-500 p-4 rounded-lg mb-4\"><h3 class=\"text-lg font-semibold text-yellow-800 mb-2\">AI Recommendation</h3><p class=\"text-yellow-900\">' + (data.recommended_response || 'No recommendation provided.') + '</p></div>' +\n        '<div class=\"grid grid-cols-1 md:grid-cols-2 gap-4\">' +\n        '<div class=\"bg-blue-50 border-blue-500 p-4 rounded-lg\"><h3 class=\"text-lg font-semibold text-blue-800 mb-2\">Key Topics</h3><div class=\"flex flex-wrap gap-2\">' + topics + '</div></div>' +\n        '<div class=\"bg-red-50 border-red-500 p-4 rounded-lg\"><h3 class=\"text-lg font-semibold text-red-800 mb-2\">Crisis Indicators</h3><div class=\"flex flex-wrap gap-2\">' + crisisHtml + '</div></div>' +\n        '</div>' +\n        '</div>' +\n        '</div>';\n      modal.html(modalContent);\n    }\n\n    function closeModal() {\n      $('#detailModal').removeClass('show');\n    }\n  </script>\n</body>\n\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        32
+      ],
+      "id": "928ce4cc-5760-44a6-a98f-cce1259aa023",
+      "name": "HTML Response"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1008,
+        32
+      ],
+      "id": "0c85b044-9528-498e-89ec-5c66454e160d",
+      "name": "Respond HTML"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {
+          "limit": "={{ $json.pagination.size }}",
+          "skip": "={{ $json.pagination.skip }}",
+          "sort": "{ \"creation_date\": -1 }",
+          "projection": "{\n  \"id\": 1,\n  \"brand_name\": 1,\n  \"source\": 1,\n  \"creation_date\": 1,\n  \"content\": 1,\n  \"sentiment_score\": 1,\n  \"urgency_level\": 1,\n  \"business_impact_severity\": 1,\n  \"engagement_score\": 1,\n  \"action_required\": 1\n}\n"
+        },
+        "query": "={}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        32
+      ],
+      "id": "c76ff590-79f9-495c-a1e1-55b00c5abded",
+      "name": "Find",
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Шаг 1: Получаем данные о пагинации из узла \"Pagination Controller\"\n// Это решает проблему потери данных.\nconst paginationData = $('Pagination Controller').first().json;\n\n// Шаг 2: Получаем результаты из MongoDB (которые пришли на вход этого узла)\n// и СРАЗУ ЖЕ обрабатываем их, сохраняя вашу логику.\nconst processedResults = $input.all().map(item => {\n  const data = item.json;\n  \n  // Ваша логика: усечение контента и обеспечение наличия id\n  return {\n    ...data,\n    id: data.id, // Сохраняем id\n    content: (data.content || '').substring(0, 100) // Усекаем контент\n  };\n});\n\n// Шаг 3: Формируем единый объект, который содержит ВСЁ,\n// что нужно для HTML-страницы.\nconst finalJson = {\n  pagination: paginationData.pagination,\n  results: processedResults\n};\n\n// Шаг 4: Возвращаем ОДИН item с полной структурой данных.\nreturn [{\n  json: finalJson\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        32
+      ],
+      "id": "080c065d-8ee9-4c21-8abf-522738915100",
+      "name": "Code"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Pagination Controller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pagination Controller": {
+      "main": [
+        [
+          {
+            "node": "Find",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Response": {
+      "main": [
+        [
+          {
+            "node": "Respond HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTML Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "799729fd-7448-42b4-be74-05e83752ce9d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+  },
+  "id": "NQv3BsQ7KbBss9wL",
+  "tags": []
+}

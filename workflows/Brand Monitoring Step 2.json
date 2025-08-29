@@ -1,0 +1,715 @@
+{
+  "name": "Brand Monitoring Step 2",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b663a605-a41b-4c3b-a5e3-d2c3b859f7d0",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "marketplaceDataset",
+        "operation": "getSnapshotContent",
+        "snapshot_id": "={{ $('updateData').item.json.snapshot_id }}",
+        "requestOptions": {}
+      },
+      "type": "@brightdata/n8n-nodes-brightdata.brightData",
+      "typeVersion": 1,
+      "position": [
+        992,
+        32
+      ],
+      "id": "c39a0020-7abf-4e23-85f3-7be559f2a601",
+      "name": "Retrieve data by snapshot id",
+      "retryOnFail": false,
+      "credentials": {
+        "brightdataApi": {
+          "id": "31P8XuzecnMsnvMs",
+          "name": "BrightData account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f6ffb0b9-d345-4dae-9d7d-35fa1d2403e4",
+              "leftValue": "={{ typeof $json === 'object' && $json !== null && !$json.hasOwnProperty('error') && $json.hasOwnProperty('url') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        144
+      ],
+      "id": "41ebc08d-d633-4166-914a-f91b0cadd46a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "479a4abd-e781-445d-860e-b1f437fbed7b",
+              "name": "brand_name",
+              "value": "={{ $('updateData').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "name": "source",
+              "value": "twitter",
+              "type": "string"
+            },
+            {
+              "id": "content",
+              "name": "content",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "author",
+              "name": "author",
+              "value": "={{ $json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "url",
+              "name": "url",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "engagement_score",
+              "name": "engagement_score",
+              "value": "={{ $json.likes }}",
+              "type": "number"
+            },
+            {
+              "id": "creation_date",
+              "name": "creation_date",
+              "value": "={{ $json.date_posted }}",
+              "type": "string"
+            },
+            {
+              "id": "platform_specific",
+              "name": "platform_specific",
+              "value": "={{ { retweets: $json.retweets, replies: $json.replies, hashtags: $json.hashtags } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        352
+      ],
+      "id": "d3a8e796-be9b-4372-b145-229443c934d6",
+      "name": "Twitter Adapter"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('updateData').item.json.source }}",
+                    "rightValue": "Twitter Posts",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "caad70a9-040d-4951-8713-dbb730c8cccb"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cc3ece30-d6be-4daf-a47a-a92df9ab9047",
+                    "leftValue": "={{ $('updateData').item.json.source }}",
+                    "rightValue": "Reddit Posts",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        80,
+        464
+      ],
+      "id": "796b9663-b7b2-4b5c-9d8b-16be8da3edcd",
+      "name": "Switch Adapter"
+    },
+    {
+      "parameters": {
+        "collection": "jobs",
+        "options": {},
+        "query": "{ \"status\": \"pending\" } "
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        0
+      ],
+      "id": "520afa29-76f3-4783-9020-c761847e615e",
+      "name": "Find documents",
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"started_at\": \"{{ $now.toISO() }}\",\n  \"source\": \"{{ $json.source }}\",\n  \"brand_name\": \"{{ $json.brand_name }}\"\n} ",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        784,
+        16
+      ],
+      "id": "8ba7dbd7-cb40-428c-9ade-575bcc856497",
+      "name": "updateData"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c6bc8a87-f93b-400a-8a61-804af23700ab",
+              "name": "brand_name",
+              "value": "={{ $('updateData').item.json.brand_name }}",
+              "type": "string"
+            },
+            {
+              "id": "source",
+              "name": "source",
+              "value": "reddit",
+              "type": "string"
+            },
+            {
+              "id": "content",
+              "name": "content",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "author",
+              "name": "author",
+              "value": "={{ $json.user_posted }}",
+              "type": "string"
+            },
+            {
+              "id": "url",
+              "name": "url",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "engagement_score",
+              "name": "engagement_score",
+              "value": "={{ $json.num_upvotes }}",
+              "type": "number"
+            },
+            {
+              "id": "creation_date",
+              "name": "creation_date",
+              "value": "={{ $json.date_posted }}",
+              "type": "string"
+            },
+            {
+              "id": "platform_specific",
+              "name": "platform_specific",
+              "value": "={{ { title: $json.title, num_comments: $json.num_comments, post_karma: $json.post_karma } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        512
+      ],
+      "id": "ddc8539d-23f8-4647-90bb-71300094fcf3",
+      "name": "Reddit Adapter"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        576,
+        0
+      ],
+      "id": "aa0ef2d3-7a85-4d4f-8f5b-2b479b0e5a01",
+      "name": "Loop Over Jobs"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        416
+      ],
+      "id": "361db225-7b85-4fb2-9d3a-c2b0dc22cda8",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "0OOnILjGiNiwq5t0",
+          "mode": "list",
+          "cachedResultName": "Brand Monitoring Step 3"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        736,
+        416
+      ],
+      "id": "a0de18f5-ff9d-4428-be5b-ade9abcd72be",
+      "name": "Execute Workflow",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "collection": "jobs",
+        "updateKey": "_id",
+        "fields": "=status",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        416
+      ],
+      "id": "f7878e9e-76ff-4272-b66a-988ac9a9204e",
+      "name": "Update status completed",
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "$input.first().json._id = $('updateData').first().json._id\n$input.first().json.status = 'completed'  \n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        416
+      ],
+      "id": "8e98b75a-4234-41e4-94c9-08f5284eab4c",
+      "name": "Set status completed"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1392,
+        144
+      ],
+      "id": "87a25c1f-194e-4b24-96b3-2fb3571becb7",
+      "name": "Wait",
+      "webhookId": "b51a8db8-fd22-4a64-a44c-23f79b48c037"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e57bf029-1665-4880-8986-b7cc72bbb9c7",
+              "leftValue": "={{ typeof $json }}",
+              "rightValue": "=string",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "ab33fa15-aad6-43b9-93da-a68a7adbce1e",
+              "leftValue": "={{ $json[0]+$json[1]+$json[2]+$json[3] }}",
+              "rightValue": "Snap",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        96
+      ],
+      "id": "0cfb718b-a60a-4427-b3b4-090f2c2b0983",
+      "name": "Check Snapshot"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "collection": "jobs",
+        "updateKey": "_id",
+        "fields": "=status",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        112
+      ],
+      "id": "fbb837a0-30c1-4b90-aa6f-28202cd07778",
+      "name": "Update status",
+      "alwaysOutputData": false,
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "$input.item.json._id = $('Loop Over Jobs').item.json._id;\n$input.item.json.status = \"failed\"\n\nreturn $input.item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        144
+      ],
+      "id": "9014f2c1-313b-4acc-a00e-f007a65a6660",
+      "name": "Set Status Failed"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Find documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve data by snapshot id": {
+      "main": [
+        [
+          {
+            "node": "Check Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Status Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twitter Adapter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch Adapter": {
+      "main": [
+        [
+          {
+            "node": "Twitter Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reddit Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find documents": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "updateData": {
+      "main": [
+        [
+          {
+            "node": "Retrieve data by snapshot id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reddit Adapter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Jobs": {
+      "main": [
+        [],
+        [
+          {
+            "node": "updateData",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Set status completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update status completed": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set status completed": {
+      "main": [
+        [
+          {
+            "node": "Update status completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Retrieve data by snapshot id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update status": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status Failed": {
+      "main": [
+        [
+          {
+            "node": "Update status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9e9a6a84-166b-4a2d-a149-4c7aee319ab2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+  },
+  "id": "Ni3dZnoPLGal8wZU",
+  "tags": []
+}

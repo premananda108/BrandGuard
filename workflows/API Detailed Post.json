@@ -1,0 +1,91 @@
+{
+  "name": "API Detailed Post",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ApiDetailedPost",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e4663592-901c-4e92-92e6-f04c272b8449",
+      "name": "Webhook",
+      "webhookId": "09cd6261-4c67-4972-acd9-e6985d1a16a0"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {},
+        "query": "={ \"id\": \"{{ $json.query.id }}\" }"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "2e974d4f-63bc-4623-a2b0-47ef5f9830a2",
+      "name": "Find documents",
+      "credentials": {
+        "mongoDb": {
+          "id": "8pRkdHax1j5MHv15",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "fc0bd17c-ac77-4bb1-8da6-c5dd22ee5b7c",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Find documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find documents": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dcaebb6b-31cb-440b-b540-76a795f1faea",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a526604342b20f49a9fd4635d56b2c2f0f1848d43089288f88a65450c390f6d8"
+  },
+  "id": "Km4ailwKRX4sPAFN",
+  "tags": []
+}

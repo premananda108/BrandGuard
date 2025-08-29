@@ -1,0 +1,909 @@
+{
+  "name": "BrandGuard AI bot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "brandguard-smart-bot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1712,
+        -192
+      ],
+      "id": "347c1994-a981-4bbc-9d24-286aadeed039",
+      "name": "Slack Events Webhook",
+      "webhookId": "2fa9b891-4a98-4cf3-a7cc-fea04a764479"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"challenge\": $json.challenge } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -992,
+        -368
+      ],
+      "id": "63a738fc-8502-49f3-bf18-617fbba4730d",
+      "name": "Challenge Response"
+    },
+    {
+      "parameters": {
+        "select": "user",
+        "user": {
+          "__rl": true,
+          "value": "={{ $('Parse Intent').first().json.user }}",
+          "mode": "id"
+        },
+        "text": "={{ $json.response }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        -272
+      ],
+      "id": "b81c4502-d595-4d1b-bab8-faae4324b603",
+      "name": "Send Slack Message",
+      "webhookId": "dc546c40-e51f-4336-b008-f913da3ed7a2",
+      "credentials": {
+        "slackApi": {
+          "id": "286EiJ4bLOKcZTG2",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list"
+        },
+        "text": "=You are an AI assistant for the BrandGuard AI brand monitoring system. A user has written a message, and you need to understand their intent and select the appropriate command.\n\n**Available commands:**\n- `help` - show help information\n- `today` - mentions for today (parameter: critical - only critical ones)\n- `brand` - mentions of a specific brand (parameters: brand_name, count)\n- `search` - search by content (parameter: search_query)\n- `critical` - critical mentions (parameter: count)\n- `summary` - brief summary for the day\n\n**User's message:** \"{{ $json.user_message }}\"\n\n**Instructions:**\n1. Analyze the user's intent.\n2. Choose the most suitable command.\n3. Extract parameters from the message.\n4. Respond ONLY with a valid JSON object WITHOUT markdown formatting, WITHOUT code blocks, and WITHOUT any additional text:\n\n{\n  \"command\": \"command_name\",\n  \"params\": [\"parameter1\", \"parameter2\"],\n  \"confidence\": 0.95,\n  \"reasoning\": \"a brief explanation for the choice\"\n}\n\n**Examples:**\n- \"Show me what's up with Apple\" → {\"command\": \"brand\", \"params\": [\"Apple\"], \"confidence\": 0.9, \"reasoning\": \"Request for mentions of a specific brand\"}\n- \"Are there any critical mentions today?\" → {\"command\": \"today\", \"params\": [\"critical\"], \"confidence\": 0.95, \"reasoning\": \"Request for critical mentions for today\"}\n- \"Find mentions about the battery\" → {\"command\": \"search\", \"params\": [\"battery\"], \"confidence\": 0.9, \"reasoning\": \"Search by keyword\"}\n- \"Give me the daily summary\" → {\"command\": \"summary\", \"params\": [], \"confidence\": 0.95, \"reasoning\": \"Request for a general summary\"}\n- \"Help\" → {\"command\": \"help\", \"params\": [], \"confidence\": 1.0, \"reasoning\": \"Request for help\"}\n\nIMPORTANT: Respond ONLY with a JSON object, no other text or formatting",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        -176
+      ],
+      "id": "d98e05e3-8d9b-470c-9e1f-c85082276172",
+      "name": "Analyze Intent",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Fy3hEpmRJUJBoMp0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Улучшенный парсер для JSON от LLM\nlet llmResponse;\n\ntry {\n  // Получаем текстовое содержимое\n  const text = $input.first().json.content.parts[0].text;\n\n  // Находим начало и конец JSON-объекта, чтобы обработать возможный markdown или лишний текст\n  const startIndex = text.indexOf('{');\n  const endIndex = text.lastIndexOf('}');\n\n  // Если фигурные скобки не найдены, вызываем ошибку\n  if (startIndex === -1 || endIndex === -1) {\n    throw new Error(\"JSON object not found in the text.\");\n  }\n\n  // Извлекаем \"чистую\" JSON-строку\n  const jsonString = text.substring(startIndex, endIndex + 1);\n\n  // Парсим извлеченную JSON-строку\n  llmResponse = JSON.parse(jsonString);\n\n} catch (error) {\n  // Запасной вариант в случае ошибки\n  llmResponse = {\n    command: 'help',\n    params: [],\n    confidence: 0.5,\n    reasoning: 'Failed to parse user intent: ' + error.message // Добавлено сообщение об ошибке для отладки\n  };\n}\n\n// Проверяем команду\nconst validCommands = ['help', 'today', 'brand', 'search', 'critical', 'summary'];\nif (!llmResponse.command || !validCommands.includes(llmResponse.command)) {\n  llmResponse.command = 'help';\n}\n\n// Получаем исходные данные\nconst originalData = $('Prepare Message').first().json;\n\nreturn [{\n  json: {\n    command: llmResponse.command,\n    params: llmResponse.params || [],\n    confidence: llmResponse.confidence || 0.5,\n    reasoning: llmResponse.reasoning || 'No reasoning provided',\n    user: originalData.user,\n    channel: originalData.channel,\n    original_text: originalData.user_message,\n    response_url: originalData.response_url\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        -176
+      ],
+      "id": "4962a98f-cacb-4bd7-b491-1e3954a74c80",
+      "name": "Parse Intent"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "help-response",
+              "name": "response",
+              "value": "=🤖 *BrandGuard AI Bot - Natural Language Interface*\n\nNow you can chat with me using everyday language! Here's what I can do:\n\n💬 *Example Queries:*\n• \"Show me what's up with Apple today\"\n• \"Are there any critical mentions?\"\n• \"Find mentions about the battery\"\n• \"Give me the daily summary\"\n• \"What's new with Samsung?\"\n• \"Show the last 5 critical mentions\"\n• \"Search for mentions about quality\"\n\n🎯 *I understand:*\n• Brand names (Apple, Samsung, Google...)\n• Search queries (\"battery\", \"quality\"...)\n• Time periods (\"today\", \"for the day\"...)\n• Importance levels (\"critical\", \"urgent\"...)\n• Number of results (\"the last 5\", \"10 items\"...)\n\nJust write what you need! 😊",
+              "type": "string"
+            },
+            {
+              "id": "d8f10ab2-64fc-4fd6-bdd1-054539d5979d",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        -464
+      ],
+      "id": "acc3f7ee-07bb-4b2a-8c37-9f2b03183ea4",
+      "name": "Help Response"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {
+          "limit": 10,
+          "sort": "{\"creation_timestamp\": -1}"
+        },
+        "query": "={{ JSON.stringify({ \"creation_timestamp\": { \"$gte\": Math.floor($now.startOf('day').toSeconds()) } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        -320
+      ],
+      "id": "75807dd5-6a2f-45f4-bcd5-c12f5aa4860a",
+      "name": "Today Mentions",
+      "alwaysOutputData": true,
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format today's mentions for Slack\nconst mentions = $input.all().map(item => item.json);\nconst params = $('Parse Intent').first().json.params;\nconst showOnlyCritical = params.includes('critical'); // Simplified check for English\nconst originalMessage = $('Parse Intent').first().json.original_text;\nconst confidence = $('Parse Intent').first().json.confidence;\n\nlet filteredMentions = mentions;\nif (showOnlyCritical) {\n  filteredMentions = mentions.filter(m => m.urgency_level >= 7);\n}\n\nlet response = `🤖 *Got it:* \"${originalMessage}\" (confidence: ${Math.round(confidence * 100)}%)\\n\\n`;\n\nif (filteredMentions.length === 0) {\n  response += showOnlyCritical ? \n    \"✅ No critical mentions today! All is calm.\" :\n    \"📭 No mentions found for today.\";\n} else {\n  response += showOnlyCritical ? \n    `🚨 *Critical Mentions Today (${filteredMentions.length}):*\\n\\n` :\n    `📊 *Mentions for Today (${filteredMentions.length}):*\\n\\n`;\n\n  filteredMentions.slice(0, 5).forEach((mention, i) => {\n    const sentiment = parseFloat(mention.sentiment_score) || 0;\n    const sentimentIcon = sentiment > 0.2 ? '😊' : sentiment < -0.2 ? '😞' : '😐';\n    const urgencyIcon = mention.urgency_level >= 7 ? '🔴' : mention.urgency_level >= 4 ? '🟡' : '🟢';\n    \n    response += `${i + 1}. *${mention.brand_name || 'Unknown'}* ${sentimentIcon} ${urgencyIcon}\\n`;\n    response += `   _${(mention.content || '').substring(0, 100)}..._\\n`;\n    response += `   ${mention.source} | Sentiment: ${sentiment.toFixed(2)}\\n\\n`;\n  });\n\n  if (filteredMentions.length > 5) {\n    response += `_... and ${filteredMentions.length - 5} more mentions_`;\n  }\n}\n\nreturn [{ json: { response } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -336
+      ],
+      "id": "3fcece35-8ca9-420e-abd5-ae0e3bc576bd",
+      "name": "Format Today"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse brand command from natural language\nconst params = $json.params;\nconst originalMessage = $json.original_text;\n\nif (params.length === 0) {\n  return [{\n    json: {\n      response: `❌ Couldn't determine the brand name from the message: \"${originalMessage}\". Try: \"Show me what's up with Apple\"`\n    }\n  }];\n}\n\nconst brandName = params[0];\nconst limit = parseInt(params[1]) || 5;\n\nreturn [{\n  json: {\n    brandName: brandName,\n    limit: Math.min(limit, 10), // Max 10 results\n    originalMessage: originalMessage\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -192
+      ],
+      "id": "ff3c09a5-edb0-4b20-8afa-05e9abef076e",
+      "name": "Parse Brand"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {
+          "limit": "={{ $json.limit }}",
+          "sort": "{\"creation_timestamp\": -1}"
+        },
+        "query": "={{ JSON.stringify({ \"brand_name\": { \"$regex\": $json.brandName, \"$options\": \"i\" } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        -208
+      ],
+      "id": "ced97b4c-6cf6-4df1-aa6f-c58119a775d3",
+      "name": "Brand Mentions",
+      "alwaysOutputData": true,
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format brand mentions for Slack\nconst mentions = $input.all().map(item => item.json);\nconst brandData = $('Parse Brand').first().json;\nconst confidence = $('Parse Intent').first().json.confidence;\n\nlet response = `🤖 *Got it:* \"${brandData.originalMessage}\" (confidence: ${Math.round(confidence * 100)}%)\\n\\n`;\n\nif (mentions.length === 0) {\n  response += `📭 No mentions found for \"${brandData.brandName}\"`;\n} else {\n  response += `🏷️ *Latest mentions for \"${brandData.brandName}\" (${mentions.length}):*\\n\\n`;\n\n  mentions.forEach((mention, i) => {\n    const sentiment = parseFloat(mention.sentiment_score) || 0;\n    const sentimentIcon = sentiment > 0.2 ? '😊' : sentiment < -0.2 ? '😞' : '😐';\n    const urgencyIcon = mention.urgency_level >= 7 ? '🔴' : mention.urgency_level >= 4 ? '🟡' : '🟢';\n    const date = new Date(mention.creation_timestamp * 1000).toLocaleDateString();\n    \n    response += `${i + 1}. ${sentimentIcon} ${urgencyIcon} *${mention.source}* (${date})\\n`;\n    response += `   _${(mention.content || '').substring(0, 120)}..._\\n`;\n    response += `   Sentiment: ${sentiment.toFixed(2)} | Urgency: ${mention.urgency_level}/10\\n\\n`;\n  });\n}\n\nreturn [{ json: { response } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -224
+      ],
+      "id": "ab92eb16-6471-4731-9543-7299b083788d",
+      "name": "Format Brand"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse search command from natural language\nconst params = $json.params;\nconst originalMessage = $json.original_text;\n\nif (params.length === 0) {\n  return [{\n    json: {\n      response: `❌ Couldn't determine the search query from the message: \"${originalMessage}\". Try: \"Find mentions about the battery\"`\n    }\n  }];\n}\n\nconst searchQuery = params.join(' ');\n\nreturn [{\n  json: {\n    searchQuery: searchQuery,\n    originalMessage: originalMessage\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        -64
+      ],
+      "id": "8901da87-6f20-49ea-8b55-b95c73577113",
+      "name": "Parse Search"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {
+          "limit": 8,
+          "sort": "{\"creation_timestamp\": -1}"
+        },
+        "query": "={{ JSON.stringify({ \"content\": { \"$regex\": $json.searchQuery, \"$options\": \"i\" } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        -80
+      ],
+      "id": "e4cac899-af2b-48b0-b8f5-b2a1e531eab4",
+      "name": "Search Mentions",
+      "alwaysOutputData": true,
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format search results for Slack\nconst mentions = $input.all().map(item => item.json);\nconst searchData = $('Parse Search').first().json;\nconst confidence = $('Parse Intent').first().json.confidence;\n\nlet response = `🤖 *Got it:* \"${searchData.originalMessage}\" (confidence: ${Math.round(confidence * 100)}%)\\n\\n`;\n\nif (mentions.length === 0) {\n  response += `🔍 No mentions found with the term \"${searchData.searchQuery}\"`;\n} else {\n  response += `🔍 *Search results for \"${searchData.searchQuery}\" (${mentions.length}):*\\n\\n`;\n\n  mentions.forEach((mention, i) => {\n    const sentiment = parseFloat(mention.sentiment_score) || 0;\n    const sentimentIcon = sentiment > 0.2 ? '😊' : sentiment < -0.2 ? '😞' : '😐';\n    const urgencyIcon = mention.urgency_level >= 7 ? '🔴' : mention.urgency_level >= 4 ? '🟡' : '🟢';\n    const date = new Date(mention.creation_timestamp * 1000).toLocaleDateString();\n    \n    response += `${i + 1}. *${mention.brand_name}* ${sentimentIcon} ${urgencyIcon} (${date})\\n`;\n    response += `   _${(mention.content || '').substring(0, 120)}..._\\n`;\n    response += `   ${mention.source} | Sentiment: ${sentiment.toFixed(2)}\\n\\n`;\n  });\n}\n\nreturn [{ json: { response } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -96
+      ],
+      "id": "c1f495d8-a67b-4bcc-be1b-fddd2d9b6e5d",
+      "name": "Format Search"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse critical command from natural language\nconst params = $json.params;\nconst originalMessage = $json.original_text;\n\n// Try to extract number from params or use default\nlet limit = 5;\nfor (const param of params) {\n  const num = parseInt(param);\n  if (!isNaN(num) && num > 0) {\n    limit = Math.min(num, 10); // Max 10 results\n    break;\n  }\n}\n\nreturn [{\n  json: {\n    limit: limit,\n    originalMessage: originalMessage\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        80
+      ],
+      "id": "6b3bcd99-18e4-4ee2-aef4-ed10baa1db78",
+      "name": "Parse Critical"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {
+          "limit": "={{ $json.limit }}",
+          "sort": "{\"urgency_level\": -1, \"creation_timestamp\": -1}"
+        },
+        "query": "={{ JSON.stringify({ \"urgency_level\": { \"$gte\": 5 } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        64
+      ],
+      "id": "8a22753e-8ae8-4b8e-b6ef-526fb967ce52",
+      "name": "Critical Mentions",
+      "alwaysOutputData": true,
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format critical mentions for Slack\nconst mentions = $input.all().map(item => item.json);\nconst criticalData = $('Parse Critical').first().json;\nconst confidence = $('Parse Intent').first().json.confidence;\n\nlet response = `🤖 *Got it:* \"${criticalData.originalMessage}\" (confidence: ${Math.round(confidence * 100)}%)\\n\\n`;\n\nif (mentions.length === 0) {\n  response += \"✅ No critical mentions found! Everything is under control.\";\n} else {\n  response += `🚨 *Critical Mentions (${mentions.length}):*\\n\\n`;\n\n  mentions.forEach((mention, i) => {\n    const sentiment = parseFloat(mention.sentiment_score) || 0;\n    const sentimentIcon = sentiment > 0.2 ? '😊' : sentiment < -0.2 ? '😞' : '😐';\n    const date = new Date(mention.creation_timestamp * 1000).toLocaleDateString();\n    \n    response += `${i + 1}. 🔴 *${mention.brand_name}* ${sentimentIcon} (Urgency: ${mention.urgency_level}/10)\\n`;\n    response += `   _${(mention.content || '').substring(0, 100)}..._\\n`;\n    response += `   ${mention.source} | ${date} | Sentiment: ${sentiment.toFixed(2)}\\n`;\n    \n    if (mention.action_required) {\n      response += `   ⚠️ *Action Required*\\n`;\n    }\n    \n    response += `\\n`;\n  });\n}\n\nreturn [{ json: { response } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        48
+      ],
+      "id": "57821ec1-7f01-4458-91e9-31caa54d1fb4",
+      "name": "Format Critical"
+    },
+    {
+      "parameters": {
+        "collection": "mentions",
+        "options": {
+          "limit": 50
+        },
+        "query": "={{ JSON.stringify({ \"creation_timestamp\": { \"$gte\": Math.floor($now.startOf('day').toSeconds()) } }) }}"
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.2,
+      "position": [
+        -128,
+        208
+      ],
+      "id": "01ecf92c-9a72-4f28-9a56-a6d297832eaa",
+      "name": "Summary Data",
+      "alwaysOutputData": true,
+      "credentials": {
+        "mongoDb": {
+          "id": "6zHLa5wD94Pth9qD",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate quick summary stats\nconst mentions = $input.all().map(item => item.json);\nconst originalMessage = $('Parse Intent').first().json.original_text;\nconst confidence = $('Parse Intent').first().json.confidence;\n\nlet response = `🤖 *Got it:* \"${originalMessage}\" (confidence: ${Math.round(confidence * 100)}%)\\n\\n`;\n\nif (mentions.length === 0) {\n  response += \"📭 No mentions for today to analyze.\";\n} else {\n  // Calculate stats\n  const totalMentions = mentions.length;\n  const avgSentiment = mentions.reduce((sum, m) => sum + (parseFloat(m.sentiment_score) || 0), 0) / totalMentions;\n  const criticalCount = mentions.filter(m => m.urgency_level >= 7).length;\n  const positiveCount = mentions.filter(m => parseFloat(m.sentiment_score) > 0.2).length;\n  const negativeCount = mentions.filter(m => parseFloat(m.sentiment_score) < -0.2).length;\n\n  // Brand breakdown\n  const brandStats = {};\n  mentions.forEach(m => {\n    const brand = m.brand_name || 'Unknown';\n    if (!brandStats[brand]) brandStats[brand] = 0;\n    brandStats[brand]++;\n  });\n\n  const topBrands = Object.entries(brandStats)\n    .sort(([,a], [,b]) => b - a)\n    .slice(0, 3)\n    .map(([brand, count]) => `${brand} (${count})`)\n    .join(', ');\n\n  // Source breakdown\n  const sourceStats = {};\n  mentions.forEach(m => {\n    const source = m.source || 'Unknown';\n    if (!sourceStats[source]) sourceStats[source] = 0;\n    sourceStats[source]++;\n  });\n\n  const topSources = Object.entries(sourceStats)\n    .sort(([,a], [,b]) => b - a)\n    .slice(0, 3)\n    .map(([source, count]) => `${source} (${count})`)\n    .join(', ');\n\n  response += `📊 *Summary for Today:*\\n\\n`;\n  response += `• Total Mentions: *${totalMentions}*\\n`;\n  response += `• Average Sentiment: *${avgSentiment.toFixed(2)}* ${avgSentiment > 0.2 ? '😊' : avgSentiment < -0.2 ? '😞' : '😐'}\\n`;\n  response += `• Critical Alerts: *${criticalCount}* ${criticalCount > 0 ? '🚨' : '✅'}\\n`;\n  response += `• Positive: ${positiveCount} | Negative: ${negativeCount}\\n\\n`;\n  response += `🏷️ *Top Brands:* ${topBrands}\\n`;\n  response += `🌐 *Top Sources:* ${topSources}`;\n}\n\nreturn [{ json: { response } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        192
+      ],
+      "id": "3aba10e1-97cd-4023-a2d9-f08d06014f23",
+      "name": "Format Summary"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.query_type }}",
+                    "rightValue": "challenge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "22fb3dc3-ce8d-4cda-a073-9a8f518103d6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "challenge"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d2a20227-092b-4765-9124-bd5721308a45",
+                    "leftValue": "={{ $json.query_type }}",
+                    "rightValue": "message",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "message"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 1
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -1344,
+        -192
+      ],
+      "id": "87195cb8-32f9-4b04-8c77-10fce654b8a6",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Handle Slack Events API for Direct Messages\nconst payload = $json.body || $json;  // Данные могут быть в body\nconst method = $json.method || 'POST';\n\n// Handle URL verification challenge\nif (payload.type === 'url_verification') {\n  return [{\n    json: {\n      query_type: 'challenge',\n      challenge: payload.challenge,\n    }\n  }];\n}\n\n\n// Handle message events\nif (payload.type === 'event_callback' && payload.event) {\n  const event = payload.event;\n\n  // To prevent loops and unwanted replies, we only process events that are:\n  // - A message ('message')\n  // - A direct message ('im')\n  // - Not from a bot (no 'bot_id')\n  // - Not a special subtype (no 'subtype')\n  // - Has text content\n  if (event.type !== 'message' || event.channel_type !== 'im' || event.bot_id || event.subtype || !event.text) {\n    return [];\n  }\n\n  const text = event.text.trim();\n  const user = event.user;\n  const channel = event.channel;\n  const ts = event.ts;\n\n  return [{\n    json: {\n      query_type: 'message',\n      user_query: text,\n      user: user,\n      channel: channel,\n      thread_ts: ts,\n      user_message: text,\n      is_challenge: false\n    }\n  }];\n}\n\n// Ignore other event types\nreturn [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1520,
+        -192
+      ],
+      "id": "b223b1eb-8ea8-4161-b509-c3286f42e668",
+      "name": "Prepare Message"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        -1136,
+        -176
+      ],
+      "id": "2375fdc5-1bda-455c-8ed6-80d050db541c",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "4339bddf-d878-4a13-bb98-7cc97e6a6081"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3fa61ce8-1fe8-4bc1-b520-566682867549",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "today",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "today"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "069f674c-b198-4cc0-bdf4-ea90fca2c6ad",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "brand",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "brand"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4cda5f0e-2fb2-43e2-8024-a7ae802a60ff",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "search",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "search"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6857d49f-0736-4267-a54e-84db5fb4cf49",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "critical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "013471cb-e37d-433e-befa-369c62f87ac8",
+                    "leftValue": "={{ $json.command }}",
+                    "rightValue": "summary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "summary"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -512,
+        -176
+      ],
+      "id": "6f37dec2-feaf-4cd6-b356-5382138f7065",
+      "name": "Comands Switch"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Events Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Intent": {
+      "main": [
+        [
+          {
+            "node": "Parse Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Intent": {
+      "main": [
+        [
+          {
+            "node": "Comands Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Help Response": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Today Mentions": {
+      "main": [
+        [
+          {
+            "node": "Format Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Today": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Brand": {
+      "main": [
+        [
+          {
+            "node": "Brand Mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand Mentions": {
+      "main": [
+        [
+          {
+            "node": "Format Brand",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Brand": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Search": {
+      "main": [
+        [
+          {
+            "node": "Search Mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Mentions": {
+      "main": [
+        [
+          {
+            "node": "Format Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Search": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Critical": {
+      "main": [
+        [
+          {
+            "node": "Critical Mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critical Mentions": {
+      "main": [
+        [
+          {
+            "node": "Format Critical",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Critical": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summary Data": {
+      "main": [
+        [
+          {
+            "node": "Format Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Challenge Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Message": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Analyze Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comands Switch": {
+      "main": [
+        [
+          {
+            "node": "Help Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Today Mentions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Brand",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Critical",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summary Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "afa8a7e1-56e6-4f6f-9dbe-eef3229a0b42",
+  "meta": {
+    "instanceId": "868328067f28660697a3c89297387837b851f566601f829598abcf7312364821"
+  },
+  "id": "UnJtl3PMYGQvJzB4",
+  "tags": []
+}
