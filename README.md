@@ -122,6 +122,10 @@ The bot uses Google Gemini to parse your intent and parameters, queries the data
 1. **Set up:**
    
    - Clone the repository.
+```bash
+   git clone https://github.com/premananda108/BrandGuardAI.git
+   cd BrandGuardAI
+```
 
 2. **Launch Services:**
    
