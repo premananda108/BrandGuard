@@ -3,10 +3,10 @@
 > **Intelligent Brand Reputation Monitoring System**  
 > Automated AI-powered brand monitoring with automated analysis, reporting, and a natural language Slack interface.
 
-![BrandGuard AI](https://img.shields.io/badge/BrandGuard-AI%20Powered-blue?style=for-the-badge)
-![n8n](https://img.shields.io/badge/n8n-Workflow-orange?style=for-the-badge)
-![MongoDB](https://img.shields.io/badge/MongoDB-Database-green?style=for-the-badge)
-![Slack](https://img.shields.io/badge/Slack-Integration-purple?style=for-the-badge)
+![BrandGuard AI](assets/Dashboard.png)
+![n8n](assets/AI%20bot.png)
+![MongoDB](assets/mongo.png)
+![Slack](assets/critical%20mentions.gif)
 
 ## 🎯 What is BrandGuard AI?
 
@@ -22,7 +22,7 @@ BrandGuard AI is a comprehensive, fully automated brand reputation monitoring sy
 
 ---
 
-## 🏗️ System Architecture
+## 🗗️ System Architecture
 
 The system is a collection of interconnected n8n workflows that create a full data processing pipeline, from collection to user-facing interfaces.
 
@@ -81,7 +81,7 @@ The system's logic is orchestrated by a series of modular n8n workflows:
 - **`Daily Summary View`** & **`Weekly Summary View`**: Provide web interfaces to browse and view the generated AI reports.
 - **`API Detailed Post`**: A simple API endpoint to fetch the full data for a single mention, used by the front-end.
 
-#### 4. Slack Integration & Alerting
+#### 4. Slack Integration 
 
 - **`BrandGuard AI bot`**: A sophisticated, AI-powered Slack bot that uses Google Gemini for Natural Language Understanding (NLU). Users can ask complex questions in plain English to get data from the system.
 - **`Error Handler`**: A global error handler that catches any workflow failures and reports them in Slack for immediate attention.
@@ -127,14 +127,14 @@ The bot uses Google Gemini to parse your intent and parameters, queries the data
    
    - Run `docker-compose up -d`. This will start three containers: `n8n`, `mongodb`, and `mongo-express`.
    - Access n8n at `http://localhost:5678`.
-   - Access Mongo Express (a database GUI) at `http://localhost:8081 (user="admin", password="supersecret")`and create databese "brandguard"
+   - Access Mongo Express (a database GUI) at `http://localhost:8081` (user="admin", password="supersecret") and create database "brandguard"
 
 3. **Configure n8n:**
    
-   * **Install BrightData node**: Find and Install BrightData node.
+   - **Install BrightData node**: Find and Install BrightData node.
    
-   * **Set up Credentials**: In the n8n settings (Settings -> Credentials), add your API keys for Google AI, BrightData and Slack.
-   * **Set up Credentials MongoDB**: In the n8n settings (Settings -> Credentials), select MongoDb (Connection String = "mongodb://mongodb:27017", Database = "brandguard").
+   - **Set up Credentials**: In the n8n settings (Settings -> Credentials), add your API keys for Google AI, BrightData and Slack.
+   - **Set up Credentials MongoDB**: In the n8n settings (Settings -> Credentials), select MongoDb (Connection String = "mongodb://mongodb:27017", Database = "brandguard").
    - **Import Workflows**: Import all `.json` files from the `/workflows` directory into n8n.
    - **Activate Workflows**: Activate all the imported workflows. The system is now live.
 
@@ -156,14 +156,18 @@ The bot uses Google Gemini to parse your intent and parameters, queries the data
 
 For more detailed information, please refer to the markdown documents in the repository, which include:
 
-- **`ARCHITECTURE_DECISION_LOG.md`**: Key architectural decisions made during development.
-- **`IMPLEMENTATION_PLAN.md`**: The original, phased implementation plan.
 - **`MONGODB_SETUP_NOTES.md`**: Notes on setting up and using MongoDB.
-- **`slack_connection_guide.md`**: Guide for setting up the Slack integration.
+- **`SLACK_CONNECTION_GUIDE.md`**: Guide for setting up the Slack integration.
 - And many more covering specific features and setups.
 
 ---
 
-**Built with ❤️ by the BrandGuard AI team**
+## 📝 License
+
+This project is licensed under the terms of the [LICENSE](LICENSE) file.
+
+---
+
+**Built with ❤️ by Premananda**
 
 *Protecting your brand reputation, one mention at a time.*

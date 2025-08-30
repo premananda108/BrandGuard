@@ -1,13 +1,13 @@
-# Заметки по настройке MongoDB для BrandGuard AI
+# MongoDB Setup Notes for BrandGuard AI
 
-## Требование: Предварительное создание базы данных
+## Requirement: Pre-creation of the Database
 
-При подключении n8n к MongoDB через коннектор и драйвер, используемые в системе, **база данных, указанная в строке подключения, должна существовать заранее**.
+When connecting n8n to MongoDB using the system's connector and driver, **the database specified in the connection string must already exist**.
 
-Если база данных не существует, драйвер не сможет установить соединение и вернет ошибку.
+If the database does not exist, the driver will fail to establish a connection and will return an error.
 
-### Пример
+### Example
 
-Для строки подключения `mongodb://mongodb:27017/brandguard`, необходимо сначала подключиться к серверу MongoDB и создать базу данных `brandguard`.
+For the connection string `mongodb://mongodb:27017/brandguard`, you must first connect to the MongoDB server and create the `brandguard` database.
 
-Это можно сделать, например, через веб-интерфейс `mongo-express` (в `http://localhost:8081`), нажав кнопку "Create Database", или через командную строку.
+This can be done, for example, through the `mongo-express` web interface (at `http://localhost:8081`) by clicking the "Create Database" button, or via the command line.
